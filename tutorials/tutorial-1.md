@@ -52,7 +52,7 @@ Actions are similar to services, but they are used in the context of longer task
 
 A workspace is a directory that contains your ROS2 packages. It is the top-level directory in which you will work on your project.
 
-### Cerating your own packages inside a workspace
+### Creating your own packages inside a workspace
 - **Time Needed:** ~15 minutes
 - **Start Here:** [Creating a package](https://docs.ros.org/en/foxy/Tutorials/Beginner-Client-Libraries/Creating-Your-First-ROS2-Package.html)
 
