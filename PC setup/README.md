@@ -47,7 +47,7 @@ This folder is dedicated to the installation of the virtual machine on which ROS
   1. Create an account for personal use on the [VMWare® Fusion website](https://customerconnect.vmware.com/account-registration).
   2. Log in to your new account.
   3. Download and install [VMWare® Fusion](https://customerconnect.vmware.com/evalcenter?p=fusion-player-personal-13) for **Arm64 (M1/M2) hosts**.
-  4. Download the [archive]() containing the virtual machine.
+  4. Download the [archive](https://mseduculiegebe-my.sharepoint.com/:u:/g/personal/sven_goffin_uliege_be/EXMmJjy7prBGmSF7Lh6R0IABBr4Qkh1Iy_H9uDxkuCKz8g?e=7V30gC) containing the virtual machine.
   5. Decompress the archive to a location on your hard drive.
   6. Start VMware Player.
   7. In VMware Player, press **Open a Virtual Machine**.
