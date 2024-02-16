@@ -1,5 +1,5 @@
 # INFO0948-2 - Introduction to intelligent robotics
-Welcome to the GitHub repository for the course *Introduction to Intelligent Robotics (INFO0948-2)*! 
+Welcome to the GitLab repository for the course *Introduction to Intelligent Robotics (INFO0948-2)*! 
 
 This repository serves as a central hub for resources and information related to the project of the course. We encourage collaboration and open communication, so don't hesitate to contribute to discussions and/or raise issues on the [Ed Discussion](https://edstem.org/) dedicated to this course.
 
