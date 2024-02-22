@@ -60,7 +60,14 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 
 
 ## 3. Homework: handling tf2 transforms like a pro
-The goal of this homework is to challenge your skills with tf2. Follow the procedure below:
+The goal of this homework is to challenge your tf2 skills. Based on the message received on a given topic, you will have to compute the transform between two frames and broadcast it into the tf2 tree. Follow the procedure below:
 1. Download the file <tt>rel_pose_publisher.py</tt> available in the [tuto_2_files](<tuto_2_files>), and integrate it to the package <tt>tuto_2</tt> of the <tt>tutorials_ws</tt> workspace so that it can be run with the command `ros2 run tuto_2 rel_pose_publisher`. Build the package and source the setup file.
-2. Run the command `ros2 run tuto_2 rel_pose_publisher`. In a new terminal, launch the turtlebot3 bring-up (you don't need to launch gazebo).
-3. The node <tt>rel_pose_publisher</tt> publishes the pose of an obstacle w.r.t. the <tt>base_scan</tt> frame of tf2. The pose is published as a <tt>geometry_msgs/Pose</tt> message on the topic <tt>/rel_pose</tt>.
+2. Run the command `ros2 run tuto_2 rel_pose_publisher`. The node <tt>rel_pose_publisher</tt> publishes the pose of an obstacle w.r.t. the <tt>base_scan</tt> frame of the turtlebot. The pose is published as a <tt>geometry_msgs/Pose</tt> message on the topic <tt>rel_pose</tt>.  
+3. In a new terminal, launch the turtlebot3 bring-up (you don't need to launch gazebo).
+4. Create a node that can be called with the command `ros2 run tuto_2 rel_pose_tf` and whose code is written in the file <tt>rel_pose_tf.py</tt>. 
+5. Write the content of the file <tt>rel_pose_tf.py</tt>. This node should perform the folloing tasks:
+    * Retrieve the relative pose from the <tt>rel_pose</tt> topic.
+    * Compute the relative pose of the obstacle w.r.t. the <tt>base_footprint</tt> frame of the turtlebot.
+    * Broadcast the computed pose as a tf2 dynamic transform between the frame <tt>base_footprint</tt> and the new frame <tt>obstacle</tt>.
+
+The entire <tt>tutorials_ws</tt> workspace should be submitted on Gradescope as a .zip archive.
