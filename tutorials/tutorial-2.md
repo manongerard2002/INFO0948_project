@@ -16,7 +16,13 @@ This second part of the tutorial is dedicated to the simulation environment gaze
 
 Gazebo is a 3D simulator in which it is possible to create 3D scenes where your robot will evolve, with obstacles and many other objects. It also uses a physical engine for illumination, gravity, inertia,... For the project, we prepared a scene in which you will be able to test your implementation. The scene is described by the file `map.sdf` located at `~/project_ws` or at `~/project_ws/src` on your VM.
 
-1. First, we will launch gazebo with the map. To do so, enter the following command in a terminal
+1. First, we will launch gazebo with the map. To do so, enter the following command in a terminal:
+
 `gazebo '~/path/to/map.sdf`
-Don't forget to replace the path of the map with the actual path. After a while, a window should pop-up with the scene 
+
+Don't forget to replace the path of the map with the actual path. After a while, the same window as the picture below should pop-up. 
+<p align="center">
+  <img src="./tuto_2_files/gazebo.png" width="600" />
+</p>
+The blue rays cover the area scanned by the lidar sensor of the turtlebot. Note that you can't see the robot itself. We are still working on this issue.
 
