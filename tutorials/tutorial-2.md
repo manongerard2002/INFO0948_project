@@ -36,7 +36,7 @@ This second part of the tutorial is dedicated to the simulation environment gaze
 ### Launching Gazebo with the turtlebot3 on a custom map
 - **Time Needed:** ~30 minutes
 
-Gazebo is a 3D simulator in which it is possible to create 3D scenes where your robot will evolve, with obstacles and many other objects. It also uses a physical engine for illumination, gravity, inertia,... For the project, we prepared a scene in which you will be able to test your implementation. The scene is described by the file <tt>map.sdf<\tt> located at `~/project_ws` or at `~/project_ws/src` on your VM.
+Gazebo is a 3D simulator in which it is possible to create 3D scenes where your robot will evolve, with obstacles and many other objects. It also uses a physical engine for illumination, gravity, inertia,... For the project, we prepared a scene in which you will be able to test your implementation. The scene is described by the file <tt>map.sdf</tt> located at `~/project_ws` or at `~/project_ws/src` on your VM.
 
 1. First, check the topics that are available right now. To do so, open a terminal and run the following command: `ros2 topic list`. If you didn't run a node that is publishing in a new topic, you should see only the topics `/parameter_events` and `/rosout`.
 
