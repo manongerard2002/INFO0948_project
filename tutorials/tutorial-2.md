@@ -46,7 +46,7 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 
 4. At this point, you can already interact with the robot. For example, open a new terminal and run the command `ros2 run turtlebot3_teleop teleop_keyborad`. This command runs a ros2 node that reads your keyboard entry and publishes the corresponding velocity command for the robot. Try to make the robot move. 
 
-5. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the `tf2` tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="400" /></p>
+5. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the `tf2` tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="300" /></p>
 
 6. In ros2, the pose of a body is represented by the transform that allows to go from the inertial frame to the body frame. Knowing the pose of a sensor is essential. Let's take the camera for example. When it detects an aruco in a recorded image, its relative pose w.r.t. the camera is published on a dedicated topic. If the pose of the camera in the inertial frame is not known, there is no chance to determine the aruco pose in the inertial frame. For the turtlebot to publish all the transforms we need in the tf2 tree, we need to launch the bring-up. To do so, follow the procedure below:
     * In the workspace `tutorials_ws`, create a new package of type ament_python called `tuto_2` in which you will integrate the launch file `turtlebot3_state_publisher.launch.py` available in the [tuto_2_files folder](<tuto_2_files>). To do so, adapt the instructions given in the tutorial [Integrating launch files into ROS 2 packages](https://docs.ros.org/en/foxy/Tutorials/Intermediate/Launch/Launch-system.html).
@@ -54,6 +54,6 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
     * Source the setup file by running the command `source ~/tutorials_ws/install/setup.bash`.
     * Launch the bring-up with the command `ros2 launch tuto_2 turtlebot3_state_publisher.launch.py`.
 
-7. Check the new tf2 tree. It should now look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_full.png" width="800" /></p>
+7. Check the new tf2 tree. It should now look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_full.png" width="900" /></p>
 
 8. Now, your simulation environment is all set for the project ! 
