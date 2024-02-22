@@ -1,15 +1,15 @@
-# Tutorial 2 : Using `tf2` and Gazebo
+# Tutorial 2 : Using tf2 and Gazebo
 
-This tutorial will guide you through key milestones to help you use the ros2 tree of transforms `tf2` and the simulation environment Gazebo. Each milestone includes an estimated time commitment and links to the relevant documentation.
+This tutorial will guide you through key milestones to help you use the ros2 tree of transforms tf2 and the simulation environment Gazebo. Each milestone includes an estimated time commitment and links to the relevant documentation.
 
 An assignment is provided at the end of the tutorial to assess and apply what you learnt during the tutorial. 
 
-## 1. `tf2`: Effortless Coordinate Transforms
-### Understanding `tf2`
+## 1. tf2: Effortless Coordinate Transforms
+### Understanding tf2
 - **Time Needed:** ~10 minutes
-- **Start Here:** [Introducing `tf2`](https://docs.ros.org/en/foxy/Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html)
+- **Start Here:** [Introducing tf2](https://docs.ros.org/en/foxy/Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html)
 
-This part explains the basics of `tf2` and how it is used to manage coordinate transforms in ROS2. It is essential to understand the concepts of `tf2` before moving on to the next section.
+This part explains the basics of tf2 and how it is used to manage coordinate transforms in ROS2. It is essential to understand the concepts of tf2 before moving on to the next section.
 
 ### Broadcasting a fixed transform
 - **Time Needed:** ~15 minutes
@@ -38,7 +38,7 @@ This second part of the tutorial is dedicated to the simulation environment gaze
 
 Gazebo is a 3D simulator in which it is possible to create 3D scenes where your robot will evolve, with obstacles and many other objects. It also uses a physical engine for illumination, gravity, inertia,... For the project, we prepared a scene in which you will be able to test your implementation. The scene is described by the file `map.sdf` located at `~/project_ws` or at `~/project_ws/src` on your VM.
 
-1. First, check the topics that are available right now. To do so, open a terminal and run the following command: `ros2 topic list`. If you didn't run a node that is publishing in a new topic, you should see only the topics `/parameter_events` and `rosout`.
+1. First, check the topics that are available right now. To do so, open a terminal and run the following command: `ros2 topic list`. If you didn't run a node that is publishing in a new topic, you should see only the topics `/parameter_events` and `/rosout`.
 
 2. Now let's launch gazebo with the map we created. To do so, enter the following command in the terminal: `gazebo '~/path/to/map.sdf`. Don't forget to replace the path of the map with the actual path. After a while, the window depicted in the picture below should pop-up. <p align="center"><img src="./tuto_2_files/gazebo_note.png" width="600" /></p>. You can't see the robot itself, it is normal, we are still working on this issue. The map we created for you is a 4mx4m closed square, with no other obstacles than walls. If everything works fine, you should see some arucos displayed on the walls of the map. 
 
@@ -46,7 +46,7 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 
 4. At this point, you can already interact with the robot. For example, open a new terminal and run the command `ros2 run turtlebot3_teleop teleop_keyborad`. This command runs a ros2 node that reads your keyboard entry and publishes the corresponding velocity command for the robot. Try to make the robot move. 
 
-5. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the `tf2` tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="300" /></p>
+5. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the tf2 tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="300" /></p>
 
 6. In ros2, the pose of a body is represented by the transform that allows to go from the inertial frame to the body frame. Knowing the pose of a sensor is essential. Let's take the camera for example. When it detects an aruco in a recorded image, its relative pose w.r.t. the camera is published on a dedicated topic. If the pose of the camera in the inertial frame is not known, there is no chance to determine the aruco pose in the inertial frame. For the turtlebot to publish all the transforms we need in the tf2 tree, we need to launch the bring-up. To do so, follow the procedure below:
     * In the workspace `tutorials_ws`, create a new package of type ament_python called `tuto_2` in which you will integrate the launch file `turtlebot3_state_publisher.launch.py` available in the [tuto_2_files folder](<tuto_2_files>). To do so, adapt the instructions given in the tutorial [Integrating launch files into ROS 2 packages](https://docs.ros.org/en/foxy/Tutorials/Intermediate/Launch/Launch-system.html).
@@ -57,3 +57,7 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 7. Check the new tf2 tree. It should now look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_full.png" width="900" /></p>
 
 8. Now, your simulation environment is all set for the project ! 
+
+
+## 3. Homework: handling tf2 transforms like a procedure
+In this homework, you will write 
