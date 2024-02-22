@@ -60,4 +60,4 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 
 
 ## 3. Homework: handling tf2 transforms like a procedure
-In this homework, you will write 
+The goal of this homework is to apply the concepts you learned during this second tutorial. 
