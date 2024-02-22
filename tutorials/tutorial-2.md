@@ -29,6 +29,7 @@ This part explains how to write a dynamic broadcaster in Python. A dynamic broad
 
 This part explains how to write a listener in Python. A listener is used to listen to a transform between two frames that is being broadcasted by a broadcaster. This is useful when you want to know the transform between two frames at a given point in time.
 
+
 ## 2. Get started with gazebo
 This second part of the tutorial is dedicated to the simulation environment gazebo. The goal is to show you how to use it for the project of this course.
 
@@ -42,6 +43,15 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 2. Now let's launch gazebo with the map we created. To do so, enter the following command in the terminal: `gazebo '~/path/to/map.sdf`. Don't forget to replace the path of the map with the actual path. After a while, the window depicted in the picture below should pop-up. <p align="center"><img src="./tuto_2_files/gazebo_note.png" width="600" /></p>. You can't see the robot itself, it is normal, we are still working on this issue. The map we created for you is a 4mx4m closed square, with no other obstacles than walls. If everything works fine, you should see some arucos displayed on the walls of the map. 
 
 3. At this stage, the sensors of the robot are already working. Run the command `ros2 topic list` in a new terminal to see the new topics on which the robot is publishing the sensors' output. Let's see what is published on the topic `/scan`. To do so, run the command `ros2 topic echo /scan`. You should see an array of values that is refreshed periodically. Those values correspond to the distance measured by the lidar in all directions. 
+
+4. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the `tf2` tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="400" /></p>
+
+5. In ros2, the pose of a body is represented by the transform that allows to go from the inertial frame to the body frame. Knowing the pose of a sensor is essential. Let's take the camera for example. When it detects an aruco in a recorded image, its relative pose w.r.t. the camera is published on a dedicated topic. If the pose of the camera in the inertial frame is not known, there is no chance to determine the aruco pose in the inertial frame. For the turtlebot to publish all the transforms we need in the tf2 tree, we need to launch the bring-up. To do so, follow the procedure below:
+    * test
+    * test2
+
+
+
 
 4. Even though the robot has its sensors working, it does not publish any information about their pose. To see that, let's visualize the transforms that are available in the `tf2` tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="600" /></p>
 
