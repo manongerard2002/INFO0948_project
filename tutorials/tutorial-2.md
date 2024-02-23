@@ -68,6 +68,6 @@ The goal of this homework is to challenge your tf2 skills. Based on the message 
 5. Write the content of the file <tt>rel_pose_tf.py</tt>. This node should perform the folloing tasks:
     * Retrieve the relative pose from the <tt>rel_pose</tt> topic.
     * Compute the relative pose of the obstacle w.r.t. the <tt>base_footprint</tt> frame of the turtlebot.
-    * Broadcast the computed pose as a tf2 dynamic transform between the frame <tt>base_footprint</tt> and the new frame <tt>obstacle</tt>.
+    * Broadcast the computed pose as a tf2 transform between the frame <tt>base_footprint</tt> and the new frame <tt>obstacle</tt>.
 
 The entire <tt>tutorials_ws</tt> workspace should be submitted on Gradescope as a .zip archive.
