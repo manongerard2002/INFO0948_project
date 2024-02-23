@@ -19,7 +19,7 @@ There are only 2 tutorials but they are essential in order to start with the pro
 | 23/02 | Tutorial ROS2 #2: [Gazebo & tf2](tutorial-2.md) | 08/03 |
 | 01/03 | Lab Jupyter #1: Kinematics [[homework](<lab_1/lab01-kinematics-hw.ipynb>), [lab](<>)] | 01/03 |
 | 08/03 | Lab Jupyter #2: Dynamic programming [[homework](<lab_2/lab02-dynamic-programming-hw.ipynb>), [lab](<>)] | 08/03 |
-| 15/03 | Lab Jupyter #3: Kalman filter [[homework](<lab_3/lab03-kalman-filter-hw.ipynb>), [lab](<>)] | 08/03 |
+| 15/03 | Lab Jupyter #3: Kalman filter [[homework](<lab_3/lab03-kalman-filter-hw.ipynb>), [lab](<>)] | 15/03 |
 | 22/03 | Tutorial ROS2 #3: [TurtleBot3 Burger](tutorial-3.md) | 05/04 |
 | 29/03 | Lab Jupyter #4: SLAM [[homework](<lab_4/lab04-slam-hw.ipynb>), [lab](<>)] | 29/03 |
 
