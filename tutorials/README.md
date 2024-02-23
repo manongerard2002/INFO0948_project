@@ -11,7 +11,6 @@ Before you begin with the tutorials, make sure you have correctly set up the vir
 
 ## Calendar
 Here follows the calendar of the tutorials and the homework deadlines. 
-There are only 2 tutorials but they are essential in order to start with the project.
 
 | Date | Tutorial | Homework Deadline |
 |------|----------|-------------------|
