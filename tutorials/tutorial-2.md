@@ -44,7 +44,7 @@ Gazebo is a 3D simulator in which it is possible to create 3D scenes where your 
 
 3. At this stage, the sensors of the robot are already working. Run the command `ros2 topic list` in a new terminal to see the new topics on which the robot is publishing the sensors' output. Let's see what is published on the topic <tt>/scan</tt>. To do so, run the command `ros2 topic echo /scan`. You should see an array of values that is refreshed periodically. Those values correspond to the distance measured by the lidar in all directions. 
 
-4. At this point, you can already interact with the robot. For example, open a new terminal and run the command `ros2 run turtlebot3_teleop teleop_keyborad`. This command runs a ros2 node that reads your keyboard entry and publishes the corresponding velocity command for the robot. Try to make the robot move. 
+4. At this point, you can already interact with the robot. For example, open a new terminal and run the command `ros2 run turtlebot3_teleop teleop_keyboard`. This command runs a ros2 node that reads your keyboard entry and publishes the corresponding velocity command for the robot. Try to make the robot move. 
 
 5. Even though the robot has its sensors working, it does not publish any information about their pose (orientation and position). To see that, let's visualize the transforms that are available in the tf2 tree. Open a new terminal and run the command `ros2 run tf2_tools view_frames.py`. This command creates a pdf file showing the tree of transforms. It should look like the picture below. <p align="center"><img src="./tuto_2_files/tf2_tree_empty.png" width="300" /></p>
 
