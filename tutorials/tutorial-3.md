@@ -82,9 +82,30 @@ RoS2 uses Navigation2 and to launch it, type this command: `ros2 launch turtlebo
 This will open a new window displaying the map but **without** the turtlebot nor the sensor readings.
 
 ### Estimate the initial pose
-### Set the navigation goal
+Before setting the navigation goal, you need to estimate the initial pose of the turtlebot **before** running the Navigation be cause this process initializes the parameters.
+The turtlebot has to be located properly on the map, the LiDAR reading should overlaps the map displayed in the window.
 
-## 5. Enjoy ! (Optional)
+1. Click the ``2D Pose Estimate`` button in the RViz2 window.
+2. Click on the map where the turtlebot is located and drag the green arrow to the direction the turtlebot is facing.
+3. You may repeat until the LiDAR readings overlaps the map perfectly.
+
+If you want to refine the estimation of the pose (the tiny green arrow), you can use the *teleoperation* node to move the turtlebot a bit.
+/!\ Don't forget to close the *teleoperation* node before setting the navigation goal. This is to prevent the teleoperation node from interfering with the navigation node by publishing values to the **cmd_vel** topic.
+### Set the navigation goal
+In order to select a goal for the turtlebot to reach, you will use the ``Navigation2 Goal`` button in the RViz2 window.
+1. Click the ``Navigation2 Goal`` button in the RViz2 window.
+2. Click on the map where you want the turtlebot to go and drag the green arrow to specify the orientation. 
+    - The green arrow represents the orientation of the turtlebot when it reaches the goal.
+    - The root of the arrow represents the goal position.
+3. The turtlebot should start moving towards the goal while avoiding obstacles.
+
+And there you have your turtlebot navigating in the lab !
+
+
+## 5. Optional but highly recommended steps
+Since there isn't any assignment for this tutorial, we suggest you to try the following steps to get a better understanding of the turtlebot and its environment. This will also be of great help for your project. We recommend you try first the point 5.1. while you need the real robot and then the other points can be done in simulation at your convenience.
+
+### 5.1. Enjoy !
 Here follows a few ideas of what you can do to play with those functionnalities . 
 
 - Try to make the turtlebot move in a straight line and put yourself on the trajectory.
@@ -98,5 +119,32 @@ How does the turtlebot manage your interference with the trajectory ?
 
 - ... 
 
-## 6. Fake Node Simulation (Optional)
-## 7. Gazebo Simulation (Optional)
+### 5.2. Fake Node Simulation
+At some point you may want to test your code without the turtlebot. You can use the *fake node* to simulate the turtlebot and its sensors.
+- Just run the following command on the remote PC: `ros2 launch turtlebot3_fake_node robot.launch.py`.
+- You can now run the *teleoperation* and the *navigation* nodes as if you were connected to the real turtlebot but without any map.
+- That's a nice way to test your code before running it on the real robot.
+
+### 5.3. Gazebo Simulation 
+If you want to test your code in a more realistic environment, you can use Gazebo to simulate the turtlebot. 
+
+#### Required steps
+First, you will need to install Gazebo and the turtlebot3 simulation package. You can find the instructions [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/simulation/#gazebo-simulation). (Make sure to check for *Foxy* RoS2 version)
+
+Once you have installed everything, you can run the simulation by running the following command on the remote PC: `ros2 launch turtlebot3_gazebo {world-name}.launch.py`.
+This will open a Gazebo window with the turtlebot in a simulated environment. You can now run the *teleoperation* and the *navigation* nodes as if you were connected to the real turtlebot.
+
+The world-name can be either:
+- `empty_world` : an empty world with only the turtlebot
+- `turtlebot3_world` : a world with a few obstacles
+- `turtlebot3_house` : a world with a house and a few obstacles
+
+#### Running SLAM
+You can also run the SLAM node in Gazebo to map the environment. You can find the instructions [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/slam/#run-slam-nodes). (Make sure to check for *Foxy* RoS2 version)
+
+1. Launch the world in Gazebo: `ros2 launch turtlebot3_gazebo {world-name}.launch.py`
+2. Launch the SLAM node: `ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=True`
+3. Launch the teleoperation node: `ros2 run turtlebot3_teleop teleop_keyboard`
+4. Move the turtlebot around to complete the map.
+
+Now you can save the map as earlier and navigate in the simulated environment.
