@@ -1,1 +1,102 @@
+# Tutorial 3 : First steps with  the Turtlebot
 
+This tutorial will guide you through key milestones to help you get your hands on the Turtlebot 3. You will get to experiment a few features of already implemented algorithms of the turtlebot such as teleoperation and SLAM.
+
+We decided to free you from an assignment for this tutorial because you will now be able to work on your project !
+
+## 1. Connecting to the Turtlebot
+In order to run essential commands on to the turtlebot, you will need to connect to it with **ssh** on the remote PC.
+Here follows the important steps.
+
+### Finding the IP address of your turtlebot
+You will need the turtlebot's IP address in order to connect to it through ssh:
+- Connect a monitor via *mini-hdmi* and a keyboard to the turtlebot.
+- Turn on the turtlebot. At some point, you should see a prompt asking you to login.
+- Login with 'ubuntu' as login and 'turtlebot' as password.
+- Once you are logged in, run the command `ifconfig` and search the IP of the turtlebot in the wifi network.
+
+### Connect through **ssh**
+You will now reuse the IP you found at the previous step.
+On the remote PC, just run the command: `ssh ubuntu@{your-ip-adress}`, the password is 'turtlebot'.
+You are now connected to the turtlebot via ssh ![^1]
+You may keep an open terminal connected through **ssh** for next steps.
+
+[^1]: If a message asks you for fingerprint with a key just say 'yes'
+
+## 2. Turtlebot bring-up
+The bringup of the turtlebot initiates all the nodes and topics needed to control and communicate properly with the turtlebot.
+- First, connect to the turtlebot with **ssh** (or use your terminal from previous step).
+- Now you will run the bringup by running this command **on the turtlebot**: `ros2 launch turtlebot3_bringup robot.launch.py`.
+- You should see a lot of outputs and on one of the last lines, you should read 'Run!'.
+
+The bringup is now launched on the turtlebot and we will be able to control it from now on.
+You may want to check the *topic list* or the *service list* to see your the robot and the remote PC can communicate properly.
+
+## 3. Teleoperation
+Now is time to control the turtlebot, finally !
+
+One way to do so is by running the turtlebot *teleoperation* node on the **remote PC**.
+- Just run `ros2 run turtlebot3_teleop teleop_keyboard` on the **remote PC**
+- If the node launchs successfully, the output of the command should look like:
+  ```
+    Control Your Turtlebot3
+    Moving around
+        w
+    a   s   d
+        x
+    w/x : increase/decrease linear velocity (Burger : ~ 0.22, Waffle and Waffle Pi : ~ 0.26)
+    a/d : increase/decrease angular velocity (Burger : ~ 2.84, Waffle and Waffle Pi : ~ 1.82)
+    space key, s : force stop
+    CTRL-C to quit
+  ```
+- And you are now play a bit with the robot by controlling it. What do you think of this way of controlling the robot ?
+
+You are now able to bringup the turtlebot and control it.
+
+## 3. SLAM Node: map the lab
+In this part, you will run the SLAM node in order to map the laboratory and then save this map for the next steps.
+
+### Running the node
+First of all, make sure the *bring up* and the *teleoperation* are running.
+- The default SLAM method used is Cartographer which you will run:
+`ros2 launch turtlebot3_cartographer cartographer.launch.py`.
+- A map should have popped up showing the turtlebot and the map in progress.
+- Move the robot around to complete as much as possible the map. In order to build correctly the map, it is of good practice to avoid abrupt movements such as varying rapidly the angular and linear velocity.
+
+Once you are satisfied with the map, a good idea is to save it !
+
+### Saving your map
+Saving the map will allow to reuse in the following section to make the turtlebot navigate by itself in the lab.
+- To do that, just run:
+`ros2 run nav2_map_server map_saver_cli -f ~/map`
+- The **-f** option specifies a folder location and a file name where files to be saved.
+With the above command, **map.pgm** and **map.yaml** will be saved in the home folder ``~/`` (/home/${username}).
+
+The map you just saved uses 2-dimensional *Occupancy Grid Map* (OGM) which is common in RoS. If you open the map, you will see **black**, **gray** and **white** area representing occupied, unknown and collision free area respectively.
+
+## 4. Navigate in the lab
+You are now ready to make the turtlebot go around the lab without the teleoperation !
+First, **stop** the *teleoperation* node. *The bringup* **must** be running.
+
+RoS2 uses Navigation2 and to launch it, type this command: `ros2 launch turtlebot3_navigation2 navigation2.launch.py map:=$HOME/map.yaml`.
+This will open a new window displaying the map but **without** the turtlebot nor the sensor readings.
+
+### Estimate the initial pose
+### Set the navigation goal
+
+## 5. Enjoy ! (Optional)
+Here follows a few ideas of what you can do to play with those functionnalities . 
+
+- Try to make the turtlebot move in a straight line and put yourself on the trajectory.
+How does the turtlebot manage your interference with the trajectory ?
+
+- Modify the Navigation parameters as described in section 5.4. [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/navigation/#run-navigation-nodes) and make sure to check for *Foxy* RoS2 version. See how it affects the behavior.
+
+- Similarly you may modify the SLAM parameters as described in section 4.3. [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/slam/#tuning-guide) and make sure to check for *Foxy* RoS2 version. See how it affects the behavior.
+
+- Make a bad pose estimation and see how it reacts
+
+- ... 
+
+## 6. Fake Node Simulation (Optional)
+## 7. Gazebo Simulation (Optional)
