@@ -121,8 +121,11 @@ How does the turtlebot manage your interference with the trajectory ?
 - ... 
 
 ### 5.2. Fake Node Simulation
-At some point you may want to test your code without the turtlebot. You can use the *fake node* to simulate the turtlebot and its sensors.
-- Just run the following command on the remote PC: `ros2 launch turtlebot3_fake_node robot.launch.py`.
+At some point you may want to test your code without the turtlebot. You can use the *fake node* to simulate the turtlebot and its sensors. 
+
+Install first the 'turtlebot3-fake-node' package:`sudo apt install ros-foxy-turtlebot3-fake-node`.
+
+- Then run the following command on the remote PC: `ros2 launch turtlebot3_fake_node robot.launch.py`.
 - You can now run the *teleoperation* and the *navigation* nodes as if you were connected to the real turtlebot but without any map.
 - That's a nice way to test your code before running it on the real robot.
 
