@@ -90,6 +90,7 @@ The turtlebot has to be located properly on the map, the LiDAR reading should ov
 3. You may repeat until the LiDAR readings overlaps the map perfectly.
 
 If you want to refine the estimation of the pose (the tiny green arrow), you can use the *teleoperation* node to move the turtlebot a bit.
+
 /!\ Don't forget to close the *teleoperation* node before setting the navigation goal. This is to prevent the teleoperation node from interfering with the navigation node by publishing values to the **cmd_vel** topic.
 ### Set the navigation goal
 In order to select a goal for the turtlebot to reach, you will use the ``Navigation2 Goal`` button in the RViz2 window.
