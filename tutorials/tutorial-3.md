@@ -148,3 +148,7 @@ You can also run the SLAM node in Gazebo to map the environment. You can find th
 4. Move the turtlebot around to complete the map.
 
 Now you can save the map as earlier and navigate in the simulated environment.
+
+
+
+---
