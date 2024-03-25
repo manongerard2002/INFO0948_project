@@ -19,8 +19,8 @@ Here follows the calendar of the tutorials and the homework deadlines.
 | 01/03 | Lab Jupyter #1: Kinematics [[homework](<lab_1_kinematics/lab01-kinematics-hw.ipynb>), [lab](<lab_1_kinematics/lab01-kinematics-students.ipynb>)] | 01/03 |
 | 08/03 | Lab Jupyter #2: Dynamic programming [[homework](<lab_2_dynamic_programming/lab02-dynamic-programming-hw.ipynb>), [lab](<lab_2_dynamic_programming/lab02-dynamic-programming-students.ipynb>)] | 08/03 |
 | 15/03 | Lab Jupyter #3: Kalman filter [[homework](<lab_3_kalman_filter/lab03-kalman-filter-hw.ipynb>), [lab](<lab_3_kalman_filter/lab03-kalman-filter-students.ipynb>)] | 15/03 |
-| 22/03 | Tutorial ROS2 #3: [TurtleBot3 Burger](tutorial-3.md) | 05/04 |
-| 29/03 | Lab Jupyter #4: SLAM [[homework](<lab_4/lab04-slam-hw.ipynb>), [lab](<>)] | 29/03 |
+| 22/03 | Tutorial ROS2 #3: [TurtleBot3 Burger](tutorial-3.md) | -- |
+| 29/03 | Lab Jupyter #4: SLAM [[homework](<lab_4/lab04-slam-hw.ipynb>), [lab](<>)] | 05/04 |
 
 
 Have fun learning and coding with ROS2 and Gazebo!
