@@ -356,7 +356,7 @@
           <wrench>0 0 0 0 -0 0</wrench>
         </link>
       </model>
-      <model name='turtlebot3_burger'>
+      <model name='turtlebot3_burger_pi_camera'>
         <pose>0.020108 0.499992 0.007787 0.000785 0.005648 5e-06</pose>
         <scale>1 1 1</scale>
         <link name='base_footprint'>
@@ -2725,7 +2725,7 @@
       <allow_auto_disable>1</allow_auto_disable>
       <pose>-1.43066 -0.533138 0 0 -0 0</pose>
     </model>
-    <model name='turtlebot3_burger'>
+    <model name='turtlebot3_burger_pi_camera'>
       <pose>0.013306 0.528605 0 0 -0 0</pose>
       <link name='base_footprint'>
         <self_collide>0</self_collide>
@@ -2782,7 +2782,7 @@
           <pose>-0.032 0 0 0 -0 0</pose>
           <geometry>
             <mesh>
-              <uri>model://turtlebot3_burger/meshes/burger_base.dae</uri>
+              <uri>model://turtlebot3_burger_pi_camera/meshes/burger_base.dae</uri>
               <scale>0.001 0.001 0.001</scale>
             </mesh>
           </geometry>
@@ -2900,7 +2900,7 @@
           <pose>-0.032 0 0.171 0 -0 0</pose>
           <geometry>
             <mesh>
-              <uri>model://turtlebot3_burger/meshes/lds.dae</uri>
+              <uri>model://turtlebot3_burger_pi_camera/meshes/lds.dae</uri>
               <scale>0.001 0.001 0.001</scale>
             </mesh>
           </geometry>
@@ -2946,7 +2946,7 @@
         <self_collide>0</self_collide>
         <enable_wind>0</enable_wind>
         <kinematic>0</kinematic>
-      </link>
+       version='1.7'</link>
       <link name='wheel_left_link'>
         <inertial>
           <pose>0 0.08 0.023 -1.57 0 0</pose>
@@ -2999,7 +2999,7 @@
           <pose>0 0.08 0.023 0 -0 0</pose>
           <geometry>
             <mesh>
-              <uri>model://turtlebot3_burger/meshes/tire.dae</uri>
+              <uri>model://turtlebot3_burger_pi_camera/meshes/tire.dae</uri>
               <scale>0.001 0.001 0.001</scale>
             </mesh>
           </geometry>
@@ -3060,7 +3060,7 @@
           <pose>0 -0.08 0.023 0 -0 0</pose>
           <geometry>
             <mesh>
-              <uri>model://turtlebot3_burger/meshes/tire.dae</uri>
+              <uri>model://turtlebot3_burger_pi_camera/meshes/tire.dae</uri>
               <scale>0.001 0.001 0.001</scale>
             </mesh>
           </geometry>
