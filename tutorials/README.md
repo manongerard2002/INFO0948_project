@@ -14,8 +14,8 @@ Here follows the calendar of the tutorials and the homework deadlines.
 
 | Date | Tutorial | Homework Deadline |
 |------|----------|-------------------|
-| 16/02 | Tutorial ROS2 #1: [ROS2 Basics](tutorial-1.md) | 01/03 |
-| 23/02 | Tutorial ROS2 #2: [Gazebo & tf2](tutorial-2.md) | 08/03 |
+| 16/02 | Tutorial ROS2 #1: [ROS2 Basics](tutorial-1.md), [Intro slides](<tuto_1_files/intro.pdf>), [Basics slides](<tuto_1_files/basics.pdf>) | 01/03 |
+| 23/02 | Tutorial ROS2 #2: [Gazebo & tf2](tutorial-2.md), [Frames slides](<tuto_2_files/frames.pdf>) | 08/03 |
 | 01/03 | Lab Jupyter #1: Kinematics [[homework](<lab_1_kinematics/lab01-kinematics-hw.ipynb>), [lab](<lab_1_kinematics/lab01-kinematics-students.ipynb>)] | 01/03 |
 | 08/03 | Lab Jupyter #2: Dynamic programming [[homework](<lab_2_dynamic_programming/lab02-dynamic-programming-hw.ipynb>), [lab](<lab_2_dynamic_programming/lab02-dynamic-programming-students.ipynb>)] | 08/03 |
 | 15/03 | Lab Jupyter #3: Kalman filter [[homework](<lab_3_kalman_filter/lab03-kalman-filter-hw.ipynb>), [lab](<lab_3_kalman_filter/lab03-kalman-filter-students.ipynb>)] | 15/03 |
