@@ -70,4 +70,5 @@ The goal of this homework is to challenge your tf2 skills. Based on the message 
     * Compute the relative pose of the obstacle w.r.t. the <tt>base_footprint</tt> frame of the turtlebot.
     * Broadcast the computed pose as a tf2 transform between the frame <tt>base_footprint</tt> and the new frame <tt>obstacle</tt>.
 
-The entire <tt>tutorials_ws</tt> workspace should be submitted on Gradescope as a .zip archive.
+## 4. Homework submission
+Submit a zip archive of the <tt>tutorials_ws</tt> workspace on Gradescope.
