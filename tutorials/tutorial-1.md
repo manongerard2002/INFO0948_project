@@ -78,3 +78,6 @@ The goal of this homework is to apply the concepts you learned during the first 
         * publish the rotated vector as a <tt>std_msgs.msg.Float32MultiArray</tt> message on a topic called <tt>rotated_vector</tt>.
   8. Build your package with `colcon` and source the setup file.
   9. Test your code by first running the command <tt>ros2 run tuto_1 vector_publisher</tt> in a terminal, and then by running the command <tt>ros2 run tuto_1 rotation_node</tt> in another terminal.
+
+  ## 3. Homework submission
+  Submit a zip archive of the <tt>tutorials_ws</tt> workspace on gradescope.
