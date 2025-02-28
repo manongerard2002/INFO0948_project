@@ -9,11 +9,9 @@ In order to run essential commands on to the TurtleBot, you will need to connect
 Here follows the important steps.
 
 ### Finding the IP address of your TurtleBot
-You will need the TurtleBot's IP address in order to connect to it through ssh:
-- Connect a monitor via *mini-hdmi* and a keyboard to the TurtleBot.
-- Turn on the TurtleBot. At some point, you should see a prompt asking you to login.
-- Login with 'ubuntu' as login and 'turtlebot' as password.
-- Once you are logged in, run the command `ifconfig` and search the IP of the TurtleBot in the wifi network.
+You will need the TurtleBot's IP address in order to connect to it through ssh. There are two options for that:
+- Option 1) Connect a monitor via *mini-hdmi* and a keyboard to the TurtleBot. Turn on the TurtleBot (the monitor must be connected BEFORE tunring the robot on). At some point, you should see a prompt asking you to login. Use 'ubuntu' as login and 'turtlebot' as password. Once you are logged in, run the command `ifconfig` and search the IP of the TurtleBot in the wifi network.
+- Option 2) Connect to the `labo-robotique_5GHz` wi-fi, and go to https://tplinkeap.net. Use 'admin' as username and 'robotchief' as password. Under client, you can see which devices are connected to the router. You will also find the IP address you seek. Be aware that only one computer at a time can be connected to https://tplinkeap.net. Therefore, don't connect yourself during this lab and ask the assistants to give you your IP address.
 
 ### Connect through **ssh**
 You will now reuse the IP you found at the previous step.
@@ -49,7 +47,7 @@ One way to do so is by running the TurtleBot *teleoperation* node on the **remot
     space key, s : force stop
     CTRL-C to quit
   ```
-- And you are now play a bit with the robot by controlling it. What do you think of this way of controlling the robot ?
+- And you can now play a bit with the robot by controlling it. What do you think of this way of controlling the robot ?
 
 You are now able to bringup the TurtleBot and control it.
 
@@ -72,17 +70,17 @@ Saving the map will allow to reuse in the following section to make the TurtleBo
 - The **-f** option specifies a folder location and a file name where files to be saved.
 With the above command, **map.pgm** and **map.yaml** will be saved in the home folder ``~/`` (/home/${username}).
 
-The map you just saved uses 2-dimensional *Occupancy Grid Map* (OGM) which is common in RoS. If you open the map, you will see **black**, **gray** and **white** area representing occupied, unknown and collision free area respectively.
+The map you just saved uses 2-dimensional *Occupancy Grid Map* (OGM) which is common in ROS. If you open the map, you will see **black**, **gray** and **white** area representing occupied, unknown and collision free area respectively.
 
 ## 4. Navigate in the lab
 You are now ready to make the TurtleBot go around the lab without the teleoperation!
 First, **stop** the *teleoperation* node. *The bringup* **must** be running.
 
-RoS2 uses Navigation2 and to launch it, type this command: `ros2 launch turtlebot3_navigation2 navigation2.launch.py map:=$HOME/map.yaml`.
+ROS2 uses the package Navigation2 to make the robot move. To launch it, type this command: `ros2 launch turtlebot3_navigation2 navigation2.launch.py map:=$HOME/map.yaml`.
 This will open a new window displaying the map but **without** the TurtleBot nor the sensor readings.
 
 ### Estimate the initial pose
-Before setting the navigation goal, you need to estimate the initial pose of the TurtleBot **before** running the Navigation be cause this process initializes the parameters.
+Before setting the navigation goal, you need to estimate the initial pose of the TurtleBot **before** running the Navigation. This process initializes the navigation parameters.
 The TurtleBot has to be located properly on the map, the LiDAR reading should overlaps the map displayed in the window.
 
 1. Click the ``2D Pose Estimate`` button in the RViz2 window.
@@ -104,7 +102,7 @@ And there you have your TurtleBot navigating in the lab!
 
 
 ## 5. Optional but highly recommended steps
-Since there isn't any assignment for this tutorial, we suggest you to try the following steps to get a better understanding of the TurtleBot and its environment. This will also be of great help for your project. We recommend you try first the point 5.1. while you need the real robot and then the other points can be done in simulation at your convenience.
+Since there isn't any assignment for this tutorial, we suggest you to try the following steps to get a better understanding of the TurtleBot and its environment. This will also be of great help for your project. We recommend you to try first point 5.1. where you need the real robot, while the other points can be done in simulation at your convenience.
 
 ### 5.1. Enjoy!
 Here follows a few ideas of what you can do to play with those functionnalities . 
@@ -123,9 +121,7 @@ How does the TurtleBot manage your interference with the trajectory ?
 ### 5.2. Fake Node Simulation
 At some point you may want to test your code without the TurtleBot. You can use the *fake node* to simulate the TurtleBot and its sensors. 
 
-Install first the 'turtlebot3-fake-node' package:`sudo apt install ros-foxy-turtlebot3-fake-node`.
-
-- Then run the following command on the remote PC: `ros2 launch turtlebot3_fake_node robot.launch.py`.
+- Run the following command on the remote PC: `ros2 launch turtlebot3_fake_node turtlebot3_fake_node.launch.py`.
 - You can now run the *teleoperation* and the *navigation* nodes as if you were connected to the real TurtleBot but without any map.
 - That's a nice way to test your code before running it on the real robot.
 
@@ -133,9 +129,7 @@ Install first the 'turtlebot3-fake-node' package:`sudo apt install ros-foxy-turt
 If you want to test your code in a more realistic environment, you can use Gazebo to simulate the TurtleBot. 
 
 #### Required steps
-First, you will need to install Gazebo and the turtlebot3 simulation package. You can find the instructions [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/simulation/#gazebo-simulation). (Make sure to check for *Foxy* RoS2 version)
-
-Once you have installed everything, you can run the simulation by running the following command on the remote PC: `ros2 launch turtlebot3_gazebo {world-name}.launch.py`.
+You can start a simulation by running the following command on the remote PC: `ros2 launch turtlebot3_gazebo {world-name}.launch.py`.
 This will open a Gazebo window with the TurtleBot in a simulated environment. You can now run the *teleoperation* and the *navigation* nodes as if you were connected to the real TurtleBot.
 
 The world-name can be either:
@@ -143,16 +137,15 @@ The world-name can be either:
 - `turtlebot3_world` : a world with a few obstacles
 - `turtlebot3_house` : a world with a house and a few obstacles
 
+We have created a Gazebo map that closely resembles the one you will use during the exam. To launch it, open a terminal and go into the `turtlebot3_ws` by running the command `cd ~/turtlebot3_ws`. This is where the file map.sdf is. Then, run `gazebo map.sdf`.
 #### Running SLAM
-You can also run the SLAM node in Gazebo to map the environment. You can find the instructions [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/slam/#run-slam-nodes). (Make sure to check for *Foxy* RoS2 version)
+You can also run the SLAM node in Gazebo to map the environment. You can find the instructions [here](https://emanual.robotis.com/docs/en/platform/turtlebot3/slam/#run-slam-nodes). (Make sure to check for *humble* ROS2 version)
 
-1. Launch the world in Gazebo: `ros2 launch turtlebot3_gazebo {world-name}.launch.py`
-2. Launch the SLAM node: `ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=True`
-3. Launch the teleoperation node: `ros2 run turtlebot3_teleop teleop_keyboard`
-4. Move the TurtleBot around to complete the map.
+1. Launch the SLAM node: `ros2 launch turtlebot3_cartographer cartographer.launch.py use_sim_time:=True`
+2. Launch the teleoperation node: `ros2 run turtlebot3_teleop teleop_keyboard`
+3. Move the TurtleBot around to complete the map.
 
 Now you can save the map as earlier and navigate in the simulated environment.
-
 
 
 ---
