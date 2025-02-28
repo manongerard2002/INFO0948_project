@@ -4,6 +4,16 @@ This tutorial will guide you through key milestones to help you get your hands o
 
 We decided to free you from an assignment for this tutorial because you will now be able to work on your project!
 
+## 0. Powering up and shutting down the robot
+
+### Powering up the robot
+- Connect the power cable or the battery.
+- Turn on the robot with the switch.
+
+### Shutting down the robot
+- Run the following command `sudo shutdown -h now`.
+- Turn off the robot with the switch.
+
 ## 1. Connecting to the TurtleBot
 In order to run essential commands on to the TurtleBot, you will need to connect to it with **ssh** on the remote PC.
 Here follows the important steps.
