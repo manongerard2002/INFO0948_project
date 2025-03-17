@@ -21,7 +21,7 @@ Here follows the important steps.
 ### Finding the IP address of your TurtleBot
 You will need the TurtleBot's IP address in order to connect to it through ssh. There are two options for that:
 - Option 1) Connect a monitor via *mini-hdmi* and a keyboard to the TurtleBot. Turn on the TurtleBot (the monitor must be connected BEFORE tunring the robot on). At some point, you should see a prompt asking you to login. Use 'ubuntu' as login and 'turtlebot' as password. Once you are logged in, run the command `ifconfig` and search the IP of the TurtleBot in the wifi network.
-- Option 2) Connect to the `labo-robotique_5GHz` wi-fi, and go to https://tplinkeap.net. Use 'admin' as username and 'robotchief' as password. Under client, you can see which devices are connected to the router. You will also find the IP address you seek. Be aware that only one computer at a time can be connected to https://tplinkeap.net. Therefore, don't connect yourself during this lab and ask the assistants to give you your IP address.
+- Option 2) Connect to the `labo-robotique_5GHz` wi-fi, and go to https://tplinkeap.net. Use 'admin' as username and 'chiefbot' as password. Under client, you can see which devices are connected to the router. You will also find the IP address you seek. Be aware that only one computer at a time can be connected to https://tplinkeap.net. Therefore, don't connect yourself during this lab and ask the assistants to give you your IP address.
 
 ### Connect through **ssh**
 You will now reuse the IP you found at the previous step.
