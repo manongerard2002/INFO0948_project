@@ -126,19 +126,17 @@ class MapDiscover(Node):
             goal_msg.pose.pose.position.x = poi[0][0] * resolution + x
             goal_msg.pose.pose.position.y = poi[0][1] * resolution + y
             goal_msg.pose.pose.position.z = 0.0
-            
-            goal_msg.pose.pose.orientation.w = 1.0
+
+            self.get_logger().info(f"waiting for server")
+            self.nav_to_pose_client.wait_for_server()
+            self.get_logger().info(f"Sending navigation goal (first POI) : {goal_msg.pose}--------------------------------------")
+            self._send_goal_future = self.nav_to_pose_client.send_goal_async(goal_msg) #, feedback_callback=self.feedback_callback)
+            self.get_logger().info(f"Navigation goal sent-------------------------------")
+            self._send_goal_future.add_done_callback(self.goal_response_callback)
+
+            self.step += 1
         else:
             self.map = True
-
-        self.get_logger().info(f"waiting for server")
-        self.nav_to_pose_client.wait_for_server()
-        self.get_logger().info(f"Sending navigation goal (first POI) : {goal_msg.pose}--------------------------------------")
-        self._send_goal_future = self.nav_to_pose_client.send_goal_async(goal_msg) #, feedback_callback=self.feedback_callback)
-        self.get_logger().info(f"Navigation goal sent-------------------------------")
-        self._send_goal_future.add_done_callback(self.goal_response_callback)
-
-        self.step += 1
 
     def goal_response_callback(self, future):
         goal_handle = future.result()
@@ -156,9 +154,8 @@ class MapDiscover(Node):
         self.get_logger().info(f"result callback-------------------------------------------------------")
         result = future.result().result
         self.get_logger().info(f"Result: {result}")
-        self.get_logger().info(f"TO DO: compute a new goal")
 
-        self.map = True
+        self.map = True # Compute a new goal
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
