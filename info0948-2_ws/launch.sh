@@ -6,7 +6,4 @@ CAR_PID=$!
 ros2 launch turtlebot3_navigation2 navigation2.launch.py params_file:='my_nav2_params.yaml' &
 NAV_PID=$!
 
-ros2 run map_explo map_discover &
-DISC_PID=$!
-
-wait $CAR_PID $NAV_PID $DISC_PID
+wait $CAR_PID $NAV_PID
