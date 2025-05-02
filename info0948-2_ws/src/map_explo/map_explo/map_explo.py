@@ -14,6 +14,10 @@ import rclpy.time
 import tf2_ros
 import tf_transformations
 import tf2_geometry_msgs
+from tf2_ros import TransformException
+from tf2_ros.buffer import Buffer
+from tf2_ros.transform_listener import TransformListener
+
 import math
 
 import matplotlib.pyplot as plt
@@ -29,16 +33,19 @@ class MapDiscover(Node):
 
         self.sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
-        
+        # Create a timer to periodically check for new better goals
+        self.timer = self.create_timer(15.0, self.periodic_check_callback)
+        self._send_goal_future = None
+
         self.map = True
 
         self.step = 1
         
         # self.broadcaster = tf2_ros.TransformBroadcaster(self)
-        # self.tf_buffer = tf2_ros.Buffer()
-        # self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
+        self.tf_buffer = tf2_ros.Buffer()
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
 
-    def get_border(self, map_o, resolution, robot_pos):
+    def get_borders(self, map_o, resolution, robot_initial_pos):
         map = np.copy(map_o)
         kernel = np.full((3,3), 1)
 
@@ -55,13 +62,13 @@ class MapDiscover(Node):
         labeled_map, _ = scipy.ndimage.label(ground & ~dilation, kernel)
 
         map[:,:] = 0
-        map[labeled_map == labeled_map[robot_pos[1], robot_pos[0]]] = 1
+        map[labeled_map == labeled_map[robot_initial_pos[1], robot_initial_pos[0]]] = 1
         map[dilation] = -10
 
         map_conv = scipy.signal.convolve2d(map, kernel)[1:-1,1:-1]
         return (map_conv > 3) & (map_conv < 7)
 
-    def get_poi(self, frontier):
+    def get_pois(self, frontier):
         kernel = np.full((3,3), 1)
         labeled_border, nb_comp = scipy.ndimage.label(frontier, kernel)
         
@@ -87,71 +94,103 @@ class MapDiscover(Node):
         origin = msg.info.origin
         x, y = origin.position.x, origin.position.y
         argx, argy = int((-x)//resolution), int((-y)//resolution)
+        self.get_logger().info("---------------------")
         self.get_logger().info(f"resolution {resolution} | argx {argx} | argy {argy}")
         
         map = np.array(msg.data).reshape(height, width)
 
-        self.get_logger().info(f"---------------------------------------------------------------------------------------------------------------")
-        self.get_logger().info(f"map: {map}")
-        
-        plt.imshow(map)
+        """ plt.imshow(map)
         plt.savefig(f"output/map_{self.step}.jpeg", )
-        np.save(f"output/map_{self.step}.npy", map)
-        self.get_logger().info(f"saved map {self.step}")
+        np.save(f"output/map_{self.step}.npy", map) """
 
-        borders = self.get_border(map, resolution, (argx, argy))
-        plt.imshow(borders)
+        borders = self.get_borders(map, resolution, (argx, argy))
+        """ plt.imshow(borders)
         plt.savefig(f"output/borders_{self.step}.jpeg", )
         plt.close('all')
-        np.save(f"output/borders_{self.step}.npy", borders)
-        self.get_logger().info(f"saved borders {self.step}")
-        self.get_logger().info(f"---------------------------------------------------------------------------------------------------------------")
+        np.save(f"output/borders_{self.step}.npy", borders) """
         
-        poi = self.get_poi(borders)
-        plt.imshow(borders)
-        for p in poi:
-            plt.scatter(*p)
+        pois = self.get_pois(borders)
+        """ plt.imshow(borders)
+        for poi in pois:
+            plt.scatter(*poi)
         plt.savefig(f"output/borders_poi_{self.step}.jpeg", )
-        plt.close('all')
+        plt.close('all') """
         
-        self.get_logger().info(f"POI : {poi}")
+        self.get_logger().info(f"POIs : {pois}")
 
-        if len(poi) != 0:
+        if len(pois) != 0:
+            # Get robot position
+            try:
+                transform = self.tf_buffer.lookup_transform(
+                    'map',
+                    'base_link', # a voir lequel mettre
+                    rclpy.time.Time())
+
+                robot_x = int((transform.transform.translation.x - x) // resolution)
+                robot_y = int((transform.transform.translation.y - y) // resolution)
+                self.get_logger().info(f'robot position: {robot_x}, {robot_y}')
+            except TransformException as ex:
+                self.get_logger().info(f'Could not transform to get the robot position: {ex}')
+                self.map = True
+                return
+
+            distances = [(poi[0] - robot_x)**2 + (poi[1] - robot_y)**2 for poi in pois] #euclidean norm mais sans sqrt car inutile
+            closest_idx = np.argmin(distances)
+            closest_poi = pois[closest_idx]
+            self.get_logger().info(f'The poi selected is {closest_poi}')
+
+            plt.imshow(map)
+            plt.scatter(robot_x, robot_y, color='blue', s=20)
+            plt.text(robot_x+1, robot_y+1, f"({robot_x}, {robot_y})", color='white', fontsize=8)
+            plt.savefig(f"output/map_{self.step}.jpeg", )
+            np.save(f"output/map_{self.step}.npy", map)
+
+            plt.imshow(borders)
+            plt.scatter(robot_x, robot_y, color='blue', s=20)
+            for i, poi in enumerate(pois):
+                plt.scatter(*poi, color='green' if i == closest_idx else 'red')
+                plt.text(poi[0]+1, poi[1]+1, f"{i} ({distances[i]:.1f})", color='white', fontsize=8)
+            plt.savefig(f"output/borders_poi_{self.step}.jpeg", )
+            plt.close('all')
+
             goal_msg = NavigateToPose.Goal()
             goal_msg.pose = PoseStamped()
             
             goal_msg.pose.header.frame_id = 'map'
             goal_msg.pose.header.stamp = self.get_clock().now().to_msg()
         
-            goal_msg.pose.pose.position.x = poi[0][0] * resolution + x
-            goal_msg.pose.pose.position.y = poi[0][1] * resolution + y
+            goal_msg.pose.pose.position.x = closest_poi[0] * resolution + x
+            goal_msg.pose.pose.position.y = closest_poi[1] * resolution + y
             goal_msg.pose.pose.position.z = 0.0
 
             self.get_logger().info(f"waiting for server")
             self.nav_to_pose_client.wait_for_server()
-            self.get_logger().info(f"Sending navigation goal (first POI) : {goal_msg.pose}--------------------------------------")
+            self.get_logger().info(f"Sending navigation goal : {goal_msg.pose}")
             self._send_goal_future = self.nav_to_pose_client.send_goal_async(goal_msg) #, feedback_callback=self.feedback_callback)
-            self.get_logger().info(f"Navigation goal sent-------------------------------")
             self._send_goal_future.add_done_callback(self.goal_response_callback)
 
             self.step += 1
         else:
-            self.map = True
+            # self.map = True
+            # Eteindre le node
+            self.get_logger().info(f"No more naviagtion goal: shutdown")
+            plt.imshow(map)
+            plt.savefig(f"output/map_{self.step}_final.jpeg", )
+            np.save(f"output/map_{self.step}_final.npy", map)
+            rclpy.shutdown()
 
     def goal_response_callback(self, future):
         goal_handle = future.result()
-        self.get_logger().info(f"Goal response callback-------------------------------")
         if not goal_handle.accepted:
-            self.get_logger().info('Goal rejected :(----------------------------------------')
+            self.get_logger().info('Goal rejected :(')
             self.map = True
             return
-        self.get_logger().info('Goal accepted :)-----------------------------------------------')
+        self.get_logger().info('Goal accepted :)')
 
         self._get_result_future = goal_handle.get_result_async()
         self._get_result_future.add_done_callback(self.get_result_callback)
 
     def get_result_callback(self, future):
-        self.get_logger().info(f"result callback-------------------------------------------------------")
         result = future.result().result
         self.get_logger().info(f"Result: {result}")
 
@@ -160,6 +199,13 @@ class MapDiscover(Node):
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
         self.get_logger().info(f"Received feedback: {feedback}")
+
+    def periodic_check_callback(self):
+        if self._send_goal_future is None or not self._send_goal_future.done():
+            return  # No goal sent yet or still being accepted
+
+        self.get_logger().info(f"Allow to find a new POI {rclpy.time.Time()}")
+        self.map = True
 
 def main(args=None):
     rclpy.init(args=args)
