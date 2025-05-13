@@ -9,7 +9,7 @@ from geometry_msgs.msg import Pose, PoseStamped, Twist
 from PIL import Image
 
 from nav_msgs.msg import OccupancyGrid
-from nav2_msgs.action import NavigateToPose
+from nav2_msgs.action import NavigateToPose, ComputePathToPose
 import rclpy.time
 import tf2_ros
 import tf_transformations
@@ -33,7 +33,10 @@ class MapDiscover(Node):
         super().__init__('map_discover')
 
         self.sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
+        
+        self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
+        
         # Create a timer to periodically check for new better goals
         self.timer = self.create_timer(15.0, self.periodic_check_callback)
         self.rotation_pub = self.create_publisher(Twist, "cmd_vel", 10)
