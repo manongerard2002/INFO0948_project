@@ -5,7 +5,7 @@ import numpy as np
 
 from rclpy.node import Node
 from rclpy.action import ActionClient
-from geometry_msgs.msg import Pose, PoseStamped
+from geometry_msgs.msg import Pose, PoseStamped, Twist
 from PIL import Image
 
 from nav_msgs.msg import OccupancyGrid
@@ -22,6 +22,7 @@ import math
 
 import matplotlib.pyplot as plt
 import scipy
+from time import sleep
 
 ROBOT_WIDTH = 0.2
 GROUND_THRESH = 50
@@ -35,7 +36,9 @@ class MapDiscover(Node):
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         # Create a timer to periodically check for new better goals
         self.timer = self.create_timer(15.0, self.periodic_check_callback)
+        self.rotation_pub = self.create_publisher(Twist, "cmd_vel", 10)
         self.goal = None
+        self.goal_handle = None
 
         self.map = True
 
@@ -166,36 +169,49 @@ class MapDiscover(Node):
 
             self.get_logger().info(f"waiting for server")
             self.nav_to_pose_client.wait_for_server()
+            self.goal_handle = None
             self.get_logger().info(f"Sending navigation goal : {goal_msg.pose}")
             self.goal = self.nav_to_pose_client.send_goal_async(goal_msg) #, feedback_callback=self.feedback_callback)
             self.goal.add_done_callback(self.goal_response_callback)
 
             self.step += 1
         else:
-            # self.map = True
-            # Eteindre le node
+            # Shutdown the node
             self.get_logger().info(f"No more navigation goal: shutdown")
             plt.imshow(map)
-            plt.savefig(f"output/map_{self.step}_final.jpeg", )
-            np.save(f"output/map_{self.step}_final.npy", map)
-            self.sub.destroy()
+            plt.savefig(f"output/map_final.jpeg", )
+            np.save(f"output/map_final.npy", map)
+            """ if self.goal_handle is not None:
+                self.get_logger().info(f"Canceling last goal since no more POI")
+                self.goal_handle.cancel_goal_async() """
             self.nav_to_pose_client.destroy()
+            self.sub.destroy()
+            self.destroy_node()
             rclpy.shutdown()
 
     def goal_response_callback(self, future):
-        goal_handle = future.result()
-        if not goal_handle.accepted:
+        self.goal_handle = future.result()
+        if not self.goal_handle.accepted:
             self.get_logger().info('Goal rejected :(')
             self.map = True
             return
         self.get_logger().info('Goal accepted :)')
 
-        self._get_result_future = goal_handle.get_result_async()
+        self._get_result_future = self.goal_handle.get_result_async()
         self._get_result_future.add_done_callback(self.get_result_callback)
 
     def get_result_callback(self, future):
         result = future.result().result
-        self.get_logger().info(f"Result: {result}")
+        status = future.result().status
+
+        if status == 3:
+            self.get_logger().info("Goal reached successfully.")
+        elif status == 4:
+            self.get_logger().error("Goal aborted. Path planning or control failed.")
+        elif status == 5:
+            self.get_logger().warn("Goal was canceled.")
+        else:
+            self.get_logger().warn(f"Unexpected result status: {status}")
 
         self.map = True # Compute a new goal
 
@@ -209,12 +225,22 @@ class MapDiscover(Node):
 
         self.get_logger().info(f"Allow to find a new POI {rclpy.time.Time()}")
         self.map = True
+    
+    """def rotate(self):
+        twist = Twist()
+        twist.angular.z = -1.90 # 1.57 radians = 90 degrees
+        self.rotation_pub.publish(twist)
+        #rospy.sleep(2*np.PI/twist.angular.z)
+        twist.angular.z = 0
+        self.rotation_pub.publish(twist)
+        twist.linear.x = 0.2"""
 
 def main(args=None):
     rclpy.init(args=args)
     map_discover = MapDiscover()
     rclpy.spin(map_discover)
 
+    print("Destroy node")
     map_discover.destroy_node()
     rclpy.shutdown()
 

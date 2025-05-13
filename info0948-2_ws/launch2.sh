@@ -1,7 +1,7 @@
 cleanup() {
     echo "Stop using Ctrl+C : Cleaning up map_discover..."
 
-    pkill -f "map_discover"
+    pkill -9 -f "map_discover"
     exit 1
 }
 

@@ -2,5 +2,5 @@
   ros__parameters:
     marker_size: 0.2
     aruco_dictionary_id: DICT_5X5_250
-    image_topic: /camera/image_raw/compressed
+    image_topic: /camera/compressed
     camera_info_topic: /camera/camera_info
