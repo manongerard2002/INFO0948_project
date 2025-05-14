@@ -47,9 +47,18 @@ class PizzaClientLocationsPublisher(Node):
         self.pizza_client_locations.poses = [Pose() for _ in range(NB_CLIENTS)]
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
+        """ # TO DEBUG
+        for i in [0,1,2,4,5,6,7,8,9]:
+            self.identified_client[i] = True """
+
     def aruco_marker_callback(self, msg):
         self.get_logger().info(f'---------------------------')
-        self.get_logger().info(f'Pizza client locations found: {self.pizza_client_locations}')
+        self.get_logger().info(f'Pizza client locations found:')
+    
+        for i, identified in enumerate(self.identified_client):
+            if identified:
+                pose = self.pizza_client_locations.poses[i]
+                self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
         # Probably a better way to avoid these useless computations
         if all(self.identified_client):
@@ -89,7 +98,7 @@ class PizzaClientLocationsPublisher(Node):
         # D = delivery location
         CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) @ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
         #self.get_logger().info(f'CTD= {CTD}')
-        self.get_logger().info(f'CTD: translation={CTD[0,3]}, {CTD[1,3]}, {CTD[2,3]} et rotation={quaternion_from_matrix(CTD)}')
+        self.get_logger().info(f'CTD: translation={CTD[0,3]:.3f}, {CTD[1,3]:.3f}, {CTD[2,3]:.3f} et rotation={quaternion_from_matrix(CTD)}')
 
         for marker_id, pose in zip(msg.marker_ids, msg.poses):
             # s'assurer d'avoir qqch entre 0 et 9 ?
@@ -97,7 +106,7 @@ class PizzaClientLocationsPublisher(Node):
                 self.get_logger().info(f'Already computed location of {marker_id}')
                 continue
             self.get_logger().info(f'Computing location of {marker_id}')
-            self.get_logger().info(f'with initial position: translation={pose.position} et rotation={pose.orientation}')
+            self.get_logger().info(f'Initially found: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame
             # C = camera_link_optical
             CP = create_transformation_matrix(
@@ -111,7 +120,7 @@ class PizzaClientLocationsPublisher(Node):
             # C = camera_link_optical
             # D = delivery location
             AP = ATB @ BTC @ CP
-            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]}, {AP[1, 3]}, {AP[2, 3]} et rotation={quaternion_from_matrix(AP)}')
+            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.3f}, {AP[1, 3]:.3f}, {AP[2, 3]:.3f} et rotation={quaternion_from_matrix(AP)}')
             AP = AP @ CTD
 
             quat = quaternion_from_matrix(AP)
@@ -138,12 +147,16 @@ class PizzaClientLocationsPublisher(Node):
             location.orientation.y = quat[1]
             location.orientation.z = quat[2]
             location.orientation.w = quat[3]
-            self.get_logger().info(f'Location of aruco delivery found: translation={location.position} et rotation={location.orientation}')
+            self.get_logger().info(f'Location of aruco delivery found: Position: x={location.position.x:.3f}, y={location.position.y:.3f}, z={location.position.z:.3f} - Orientation: x={location.orientation.x:.3f}, y={location.orientation.y:.3f}, z={location.orientation.z:.3f}, w={location.orientation.w:.3f}')
             self.pizza_client_locations.poses[marker_id] = location
             self.identified_client[marker_id] = True
 
         if all(self.identified_client):
-            self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
+            self.get_logger().info(f'Publishing pizza client locations:')
+            for i, identified in enumerate(self.identified_client):
+                if identified:
+                    pose = self.pizza_client_locations.poses[i]
+                    self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             self.publisher.publish(self.pizza_client_locations)
 
 

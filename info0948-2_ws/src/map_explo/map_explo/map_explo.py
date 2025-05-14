@@ -8,6 +8,7 @@ from rclpy.action import ActionClient
 from geometry_msgs.msg import Pose, PoseStamped, Twist
 from PIL import Image
 
+from std_msgs.msg import Empty
 from nav_msgs.msg import OccupancyGrid
 from nav2_msgs.action import NavigateToPose, ComputePathToPose
 import rclpy.time
@@ -33,6 +34,7 @@ class MapDiscover(Node):
         super().__init__('map_discover')
 
         self.sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
+        self.explored_pub = self.create_publisher(Empty, "explored", 10)
         
         self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
@@ -184,6 +186,8 @@ class MapDiscover(Node):
             plt.imshow(map)
             plt.savefig(f"output/map_final.jpeg", )
             np.save(f"output/map_final.npy", map)
+            self.explored_pub.publish(Empty())
+            # TO DO: save la map dans le format de ros pour savoir relancer la task2 si il y a un souci
             """ if self.goal_handle is not None:
                 self.get_logger().info(f"Canceling last goal since no more POI")
                 self.goal_handle.cancel_goal_async() """
