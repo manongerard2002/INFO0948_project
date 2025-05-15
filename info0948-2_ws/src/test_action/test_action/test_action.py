@@ -25,7 +25,7 @@ class TestAction(Node):
         self._action_client.wait_for_server()
 
         goal_msg = Spin.Goal()
-        goal_msg.target_yaw = math.radians(356)  # 360° in radians
+        goal_msg.target_yaw = math.radians(360)  # 360° in radians
         goal_msg.time_allowance = Duration(seconds=20).to_msg()
 
         self.get_logger().info('Sending 360° rotation goal...')

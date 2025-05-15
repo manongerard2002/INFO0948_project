@@ -53,12 +53,6 @@ class PizzaClientLocationsPublisher(Node):
 
     def aruco_marker_callback(self, msg):
         self.get_logger().info(f'---------------------------')
-        self.get_logger().info(f'Pizza client locations found:')
-    
-        for i, identified in enumerate(self.identified_client):
-            if identified:
-                pose = self.pizza_client_locations.poses[i]
-                self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
         # Probably a better way to avoid these useless computations
         if all(self.identified_client):
@@ -78,6 +72,12 @@ class PizzaClientLocationsPublisher(Node):
         except TransformException as ex:
             self.get_logger().info(f'Could not transform {to_frame_rel} to {from_frame_rel}: {ex}')
             return
+
+        self.get_logger().info(f'Pizza client locations found:')
+        for i, identified in enumerate(self.identified_client):
+            if identified:
+                pose = self.pizza_client_locations.poses[i]
+                self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
         # Create transformation matrix from camera_link to map
         # A = map
@@ -104,7 +104,7 @@ class PizzaClientLocationsPublisher(Node):
             # s'assurer d'avoir qqch entre 0 et 9 ?
             if self.identified_client[marker_id]:
                 self.get_logger().info(f'Already computed location of {marker_id}')
-                continue
+                #continue
             self.get_logger().info(f'Computing location of {marker_id}')
             self.get_logger().info(f'Initially found: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame

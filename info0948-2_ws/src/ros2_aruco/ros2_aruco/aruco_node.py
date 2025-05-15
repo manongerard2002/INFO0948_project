@@ -197,7 +197,8 @@ class ArucoNode(rclpy.node.Node):
             rvecs, tvecs, _ = self.estimatePoseSingleMarkers(
                     corners, self.marker_size, self.intrinsic_mat, self.distortion
                 )
-            
+
+            #cv_image_color = cv2.cvtColor(cv_image, cv2.COLOR_GRAY2BGR)
             for i, marker_id in enumerate(marker_ids):
                 pose = Pose()
                 pose.position.x = tvecs[i][0][0]
@@ -217,8 +218,22 @@ class ArucoNode(rclpy.node.Node):
                 markers.poses.append(pose)
                 markers.marker_ids.append(marker_id[0])
 
+                """ # Draw axes on the marker
+                cv2.drawFrameAxes(
+                    cv_image_color,
+                    self.intrinsic_mat,
+                    self.distortion,
+                    rvecs[i],
+                    tvecs[i],
+                    self.marker_size * 0.5  # Axis length (adjust for visibility)
+                ) """
+
             self.poses_pub.publish(pose_array)
             self.markers_pub.publish(markers)
+
+            """ # Display the image
+            cv2.imshow("Aruco Marker Detection", cv_image_color)
+            cv2.waitKey(1) """
 
 
 def main():

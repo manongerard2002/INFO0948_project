@@ -23,8 +23,8 @@ amcl:
     odom_frame_id: "odom"
     pf_err: 0.05
     pf_z: 0.99
-    recovery_alpha_fast: 0.1 # unable recovery
-    recovery_alpha_slow: 0.001 # unable recovery
+    recovery_alpha_fast: 0.0 #0.1 # unable recovery
+    recovery_alpha_slow: 0.0 #0.001 # unable recovery
     resample_interval: 1
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     save_pose_rate: 0.5
@@ -215,6 +215,7 @@ local_costmap:
       static_layer:
         map_subscribe_transient_local: True
       inflation_layer:
+        enabled: True
         plugin: "nav2_costmap_2d::InflationLayer"
         inflation_radius: 0.2 # 1.0
         cost_scaling_factor: 10.0 #3.0
@@ -229,12 +230,12 @@ local_costmap:
 global_costmap:
   global_costmap:
     ros__parameters:
-      update_frequency: 1.0
-      publish_frequency: 1.0
+      update_frequency: 5.0
+      publish_frequency: 2.0
       global_frame: map
       robot_base_frame: base_link
       use_sim_time: False
-      robot_radius: 0.1
+      robot_radius: 0.2
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
@@ -275,7 +276,9 @@ global_costmap:
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
+        subscribe_to_updates: True
       inflation_layer:
+        enabled: True
         plugin: "nav2_costmap_2d::InflationLayer"
         inflation_radius: 0.2 #0.1
         cost_scaling_factor: 10.0 #3.0

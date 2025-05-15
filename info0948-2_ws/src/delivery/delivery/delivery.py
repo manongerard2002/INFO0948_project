@@ -3,10 +3,12 @@ import math
 from geometry_msgs.msg import PoseArray, Pose, TransformStamped
 
 from nav_msgs.msg import OccupancyGrid
+from nav2_msgs.action import ComputePathToPose
 import numpy as np
 
 import rclpy
 from rclpy.node import Node
+from rclpy.action import ActionClient
 
 from std_msgs.msg import Int32MultiArray, Empty
 
@@ -19,6 +21,8 @@ class Delivery(Node):
         self.delivery_client_id_sub = self.create_subscription(Int32MultiArray, "delivery_locations", self.delivery_locations_callback, 10)
         self.location_sub = self.create_subscription(PoseArray, "pizza_client_locations", self.location_callback, 10)
         self.explored_sub = self.create_subscription(Empty, "explored", self.explored_callback, 10)
+
+        self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
 
         self.delivery_ids = None
         self.pizza_client_locations = None
@@ -44,6 +48,16 @@ class Delivery(Node):
 
     def update_map_callback(self, msg: OccupancyGrid):
         if self.delivery_ids is not None and self.pizza_client_locations is not None and self.map_discovered:
+            self.delivery_locations = [self.pizza_client_locations[i] for i in self.delivery_ids]
+            nb_delivery = len(self.delivery_locations)
+            paths = np.array((nb_delivery+1, nb_delivery+1), dtype=object)
+            """ for i, start_pose in enumerate(self.delivery_locations):
+                for j, goal_pose in enumerate(self.delivery_locations):
+                    if i == j:
+                        paths[i, j] = None
+                    else:
+                        paths[i, j] = self.compute_path(start_pose, goal_pose)
+                        self.get_logger().info(f'Path from {i} to {j}: {self.path[i, j]}') """
             # TO DO: trouver ordre of delivery + publish l'ordre avec l'attente de 3secondes
             height, width = msg.info.height, msg.info.width
             resolution = msg.info.resolution
