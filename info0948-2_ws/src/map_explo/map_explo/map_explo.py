@@ -1,13 +1,10 @@
-import scipy.ndimage
-import scipy.signal
 import rclpy
 import numpy as np
 
 from action_msgs.msg import GoalStatus
 from rclpy.node import Node
 from rclpy.action import ActionClient
-from geometry_msgs.msg import Pose, PoseStamped, Twist, Point
-from PIL import Image
+from geometry_msgs.msg import Pose, PoseStamped
 
 from std_msgs.msg import Empty, Header
 from nav_msgs.msg import OccupancyGrid
@@ -26,8 +23,6 @@ from rclpy.duration import Duration
 import math
 
 import matplotlib.pyplot as plt
-import scipy
-from time import sleep
 
 from map_explo import utils
 
@@ -84,8 +79,6 @@ class MapDiscover(Node):
         send_goal_future = self._action_client.send_goal_async(goal_msg)
         send_goal_future.add_done_callback(self.spin_response_callback)
 
-        
-            
     def create_PoseStamped(self, frame_id, x, y, z):
         pose = PoseStamped()
             
@@ -221,22 +214,10 @@ class MapDiscover(Node):
             self.map_available = True
             return
 
-        """ plt.imshow(self.map)
-        plt.savefig(f"output/map_{self.step}.jpeg", ) """
         np.save(f"output/map_{self.step}.npy", self.map)
 
         borders = utils.get_borders(self.map, self.resolution, (robot_x, robot_y))
-        """ plt.imshow(borders)
-        plt.savefig(f"output/borders_{self.step}.jpeg", )
-        plt.close('all')
-        np.save(f"output/borders_{self.step}.npy", borders) """
-        
         pois = utils.get_pois(borders)
-        """ plt.imshow(borders)
-        for poi in pois:
-            plt.scatter(*poi)
-        plt.savefig(f"output/borders_poi_{self.step}.jpeg", )
-        plt.close('all') """
         
         self.get_logger().info(f"POIs : {pois}")
 
@@ -286,7 +267,6 @@ class MapDiscover(Node):
             plt.savefig(f"output/map_final.jpeg", )
             np.save(f"output/map_final.npy", self.map)
             self.explored_pub.publish(Empty())
-            # TO DO: save la self.map dans le format de ros pour savoir relancer la task2 si il y a un souci
             """ if self.goal_handle is not None:
                 self.get_logger().info(f"Canceling last goal since no more POI")
                 self.goal_handle.cancel_goal_async() """
@@ -306,8 +286,3 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-
-# m = 2/3 r - 5 
-# r = real position
-# m = measured position
-# r = 3/2 * (m + 5)

@@ -46,13 +46,14 @@ class PizzaClientLocationsPublisher(Node):
         self.create_subscription(ArucoMarkers, "aruco_markers", self.aruco_marker_callback, 10)
         self.publisher = self.create_publisher(PoseArray, "pizza_client_locations", 10)
 
+        # faire un dico
         self.pizza_client_locations = PoseArray()
         self.pizza_client_locations.poses = [Pose() for _ in range(NB_CLIENTS)]
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
         # TO DEBUG
-        """ for i in [0,2,3,4,5,6,7,8,9]:
-            self.identified_client[i] = True """
+        for i in [0,1,2,3,4,6,7,8,9]:
+            self.identified_client[i] = True
         self.map = None
         self.resolution = None
         self.x = None
@@ -104,7 +105,7 @@ class PizzaClientLocationsPublisher(Node):
         # rotation pour etre dans le même systeme que base_footprint/base_link: mais faudra voir le "vrai" système du robot utilisé pour naviguer
         # C = camera_link_optical
         # D = delivery location
-        CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) #@ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
+        CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) @ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
         #self.get_logger().info(f'CTD= {CTD}')
         self.get_logger().info(f'CTD: translation={CTD[0,3]:.3f}, {CTD[1,3]:.3f}, {CTD[2,3]:.3f} et rotation={quaternion_from_matrix(CTD)}')
 
@@ -166,7 +167,6 @@ class PizzaClientLocationsPublisher(Node):
             if not self.identified_client[i]:
                 continue
             loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
-            self.get_logger().info(f'loc = {loc}')
             plt.scatter(*loc, color='green')
             plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
         nb_arucos = np.sum(self.identified_client)

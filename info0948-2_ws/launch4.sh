@@ -2,6 +2,7 @@ cleanup() {
     echo "Stop using Ctrl+C : Cleaning up delivery..."
 
     pkill -9 -f "delivery"
+    pkill -9 -f "pizza_client_publisher"
     exit 1
 }
 
