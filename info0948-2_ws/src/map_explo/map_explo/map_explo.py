@@ -142,11 +142,11 @@ class MapDiscover(Node):
         self.goal_handle = None
         self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.3f}, y={goal_msg.pose.pose.position.y:.3f}, z={goal_msg.pose.pose.position.z:.3f} - Orientation: x={goal_msg.pose.pose.orientation.x:.3f}, y={goal_msg.pose.pose.orientation.y:.3f}, z={goal_msg.pose.pose.orientation.z:.3f}, w={goal_msg.pose.pose.orientation.w:.3f}')
         self.goal = self.nav_to_pose_client.send_goal_async(goal_msg)
-        self.goal.add_done_callback(self.goal_response_callback)
+        self.goal.add_done_callback(self.navigate_response_callback)
 
         self.step += 1
 
-    def goal_response_callback(self, future):
+    def navigate_response_callback(self, future):
         self.goal_handle = future.result()
         if not self.goal_handle.accepted:
             self.get_logger().info('Goal rejected :(')
@@ -155,9 +155,9 @@ class MapDiscover(Node):
         self.get_logger().info('Goal accepted :)')
 
         self._get_result_future = self.goal_handle.get_result_async()
-        self._get_result_future.add_done_callback(self.get_result_callback)
+        self._get_result_future.add_done_callback(self.navigate_result_callback)
 
-    def get_result_callback(self, future):
+    def navigate_result_callback(self, future):
         result = future.result().result
         status = future.result().status
 

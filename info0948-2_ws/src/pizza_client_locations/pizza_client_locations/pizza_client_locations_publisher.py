@@ -52,7 +52,7 @@ class PizzaClientLocationsPublisher(Node):
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
         # TO DEBUG
-        for i in [0,1,2,3,4,6,7,8,9]:
+        for i in [1,2,3,4,6,7,8,9]:
             self.identified_client[i] = True
         self.map = None
         self.resolution = None
