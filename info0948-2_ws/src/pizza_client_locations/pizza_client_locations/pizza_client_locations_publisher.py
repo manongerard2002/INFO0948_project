@@ -18,6 +18,9 @@ from ros2_aruco_interfaces.msg import ArucoMarkers
 
 from scipy.spatial.transform import Rotation as R
 
+import matplotlib.pyplot as plt
+from nav_msgs.msg import OccupancyGrid
+
 NB_CLIENTS = 10 # DEBUG
 
 def create_transformation_matrix(translation, rotation):
@@ -47,9 +50,14 @@ class PizzaClientLocationsPublisher(Node):
         self.pizza_client_locations.poses = [Pose() for _ in range(NB_CLIENTS)]
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
-        """ # TO DEBUG
-        for i in [0,1,2,4,5,6,7,8,9]:
+        # TO DEBUG
+        """ for i in [0,2,3,4,5,6,7,8,9]:
             self.identified_client[i] = True """
+        self.map = None
+        self.resolution = None
+        self.x = None
+        self.y = None
+        self.map_sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
 
     def aruco_marker_callback(self, msg):
         self.get_logger().info(f'---------------------------')
@@ -96,16 +104,18 @@ class PizzaClientLocationsPublisher(Node):
         # rotation pour etre dans le même systeme que base_footprint/base_link: mais faudra voir le "vrai" système du robot utilisé pour naviguer
         # C = camera_link_optical
         # D = delivery location
-        CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) @ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
+        CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) #@ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
         #self.get_logger().info(f'CTD= {CTD}')
         self.get_logger().info(f'CTD: translation={CTD[0,3]:.3f}, {CTD[1,3]:.3f}, {CTD[2,3]:.3f} et rotation={quaternion_from_matrix(CTD)}')
 
         for marker_id, pose in zip(msg.marker_ids, msg.poses):
-            # s'assurer d'avoir qqch entre 0 et 9 ?
+            self.get_logger().info(f'Computing location of {marker_id}')
+            if marker_id < 0 or marker_id > 9:
+                self.get_logger().error(f'Detected marker {marker_id} which is out of range')
+                continue
             if self.identified_client[marker_id]:
                 self.get_logger().info(f'Already computed location of {marker_id}')
-                #continue
-            self.get_logger().info(f'Computing location of {marker_id}')
+                continue
             self.get_logger().info(f'Initially found: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame
             # C = camera_link_optical
@@ -151,6 +161,18 @@ class PizzaClientLocationsPublisher(Node):
             self.pizza_client_locations.poses[marker_id] = location
             self.identified_client[marker_id] = True
 
+        plt.imshow(self.map)
+        for i, pose in enumerate(self.pizza_client_locations.poses):
+            if not self.identified_client[i]:
+                continue
+            loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
+            self.get_logger().info(f'loc = {loc}')
+            plt.scatter(*loc, color='green')
+            plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
+        nb_arucos = np.sum(self.identified_client)
+        plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
+        plt.close('all')
+
         if all(self.identified_client):
             self.get_logger().info(f'Publishing pizza client locations:')
             for i, identified in enumerate(self.identified_client):
@@ -159,6 +181,10 @@ class PizzaClientLocationsPublisher(Node):
                     self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             self.publisher.publish(self.pizza_client_locations)
 
+    def update_map_callback(self, msg: OccupancyGrid):
+        self.resolution = msg.info.resolution
+        self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
+        self.x, self.y = msg.info.origin.position.x, msg.info.origin.position.y
 
 def main():
     rclpy.init()

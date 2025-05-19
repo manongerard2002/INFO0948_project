@@ -3,7 +3,7 @@ import math
 from geometry_msgs.msg import PoseArray, Pose, TransformStamped
 
 from nav_msgs.msg import OccupancyGrid
-from nav2_msgs.action import ComputePathToPose
+from nav2_msgs.action import FollowWaypoints
 import numpy as np
 
 import rclpy
@@ -11,6 +11,8 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 
 from std_msgs.msg import Int32MultiArray, Empty
+
+import matplotlib.pyplot as plt
 
 class Delivery(Node):
 
@@ -22,11 +24,12 @@ class Delivery(Node):
         self.location_sub = self.create_subscription(PoseArray, "pizza_client_locations", self.location_callback, 10)
         self.explored_sub = self.create_subscription(Empty, "explored", self.explored_callback, 10)
 
-        self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
+        self.action_client = ActionClient(self, FollowWaypoints, 'follow_waypoints')
 
         self.delivery_ids = None
         self.pizza_client_locations = None
         self.map_discovered = False
+        self.map = None
 
     def delivery_locations_callback(self, msg):
         if self.delivery_ids is None:
@@ -48,6 +51,14 @@ class Delivery(Node):
 
     def update_map_callback(self, msg: OccupancyGrid):
         if self.delivery_ids is not None and self.pizza_client_locations is not None and self.map_discovered:
+            self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
+            plt.imshow(self.map)
+            for i, loc in enumerate(self.pizza_client_locations.poses):
+                plt.scatter(*loc, color='green' if i in self.delivery_ids else 'red')
+                plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
+            plt.savefig(f"output/delivery.jpeg")
+            plt.close('all')
+
             self.delivery_locations = [self.pizza_client_locations[i] for i in self.delivery_ids]
             nb_delivery = len(self.delivery_locations)
             paths = np.array((nb_delivery+1, nb_delivery+1), dtype=object)
@@ -61,10 +72,9 @@ class Delivery(Node):
             # TO DO: trouver ordre of delivery + publish l'ordre avec l'attente de 3secondes
             height, width = msg.info.height, msg.info.width
             resolution = msg.info.resolution
-            
-            origin = msg.info.origin
-            x, y = origin.position.x, origin.position.y
-            argx, argy = int((-x)//resolution), int((-y)//resolution)
+            x, y = msg.info.origin.position.x, msg.info.origin.position.y
+
+            #TEST: aller au aruco avec id 1
 
 def main():
     rclpy.init()

@@ -218,8 +218,8 @@ class ArucoNode(rclpy.node.Node):
                 markers.poses.append(pose)
                 markers.marker_ids.append(marker_id[0])
 
-                """ # Draw axes on the marker
-                cv2.drawFrameAxes(
+                # Draw axes on the marker
+                """ cv2.drawFrameAxes(
                     cv_image_color,
                     self.intrinsic_mat,
                     self.distortion,

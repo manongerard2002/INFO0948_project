@@ -63,10 +63,15 @@ def compute_path_length(path):
     return length
 
 def compute_intermediate_path(map, x, y, resolution, path, max_segment):
+    print(f"max_segment={max_segment}")
     target_poses = []
 
     length = 0.0
     poses = path.poses
+
+    if len(poses) == 0:
+        return None
+
     for i in range(1, len(poses)):
         dx = poses[i].pose.position.x - poses[i - 1].pose.position.x
         dy = poses[i].pose.position.y - poses[i - 1].pose.position.y
