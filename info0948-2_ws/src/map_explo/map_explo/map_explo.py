@@ -56,7 +56,6 @@ class MapDiscover(Node):
 
         self.step = 1
 
-        # self.broadcaster = tf2_ros.TransformBroadcaster(self)
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
 
@@ -196,8 +195,8 @@ class MapDiscover(Node):
         self.resolution = msg.info.resolution
         self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
         self.x, self.y = msg.info.origin.position.x, msg.info.origin.position.y
-        """ argx, argy = int((-x)//self.resolution), int((-y)//self.resolution)
-        self.get_logger().info(f"self.resolution {self.resolution} | argx {argx} | argy {argy}") """
+        #argx, argy = int((-x)//self.resolution), int((-y)//self.resolution)
+        #self.get_logger().info(f"self.resolution {self.resolution} | argx {argx} | argy {argy}")
 
         # Get robot position
         try:
@@ -258,8 +257,8 @@ class MapDiscover(Node):
             goal = self.compute_path_client.send_goal_async(goal_msg)
             goal.add_done_callback(self.path_response_callback)
 
-            """ self.get_logger().warn(f"ComputePathToPose result status : {future.status}")
-            self.path = future.result """
+            #self.get_logger().warn(f"ComputePathToPose result status : {future.status}")
+            #self.path = future.result
         else:
             # Shutdown the node
             self.get_logger().info(f"No more navigation goal: shutdown")
@@ -267,13 +266,12 @@ class MapDiscover(Node):
             plt.savefig(f"output/map_final.jpeg", )
             np.save(f"output/map_final.npy", self.map)
             self.explored_pub.publish(Empty())
-            """ if self.goal_handle is not None:
-                self.get_logger().info(f"Canceling last goal since no more POI")
-                self.goal_handle.cancel_goal_async() """
+            #if self.goal_handle is not None:
+            #    self.get_logger().info(f"Canceling last goal since no more POI")
+            #    self.goal_handle.cancel_goal_async()
             self.nav_to_pose_client.destroy()
             self.sub.destroy()
             self.destroy_node()
-            rclpy.shutdown()
 
 def main(args=None):
     rclpy.init(args=args)
