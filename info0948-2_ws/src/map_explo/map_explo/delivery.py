@@ -15,43 +15,9 @@ from std_msgs.msg import Int32MultiArray, Empty
 
 import matplotlib.pyplot as plt
 
+from map_explo import utils
+
 DEFAULT_PATH_LENGTH = 3
-
-# aller prendre celle de utils directement
-GROUND_THRESH = 50
-def compute_intermediate_path(map, x, y, resolution, path, max_segment):
-    print(f"max_segment={max_segment}")
-    target_poses = []
-
-    length = 0.0
-    poses = path.poses
-
-    if len(poses) == 0:
-        return None
-
-    for i in range(1, len(poses)):
-        dx = poses[i].pose.position.x - poses[i - 1].pose.position.x
-        dy = poses[i].pose.position.y - poses[i - 1].pose.position.y
-        length += math.hypot(dx, dy)
-
-        map_value =  map[int((poses[i].pose.position.y - y) // resolution), int((poses[i].pose.position.x - x) // resolution)]
-        if map_value >= GROUND_THRESH or map_value == -1:
-            if target_poses == []:
-                print("-------------")
-                print(f"above threshold: {map_value}")
-            if i - 10 >= 0:
-                print(f"i - 10: {i - 10}")
-                target_poses.append(poses[i - 10])
-            break
-
-        if length > max_segment:
-            target_poses.append(poses[i - 1])
-            length = 0.0
-
-    if target_poses == []:
-        target_poses.append(poses[-1])
-
-    return target_poses
 
 class Delivery(Node):
 
@@ -99,7 +65,8 @@ class Delivery(Node):
         #self.explored_sub.destroy() # crée une erreur
 
     def update_map_callback(self, msg: OccupancyGrid):
-        if self.delivery_ids is not None and self.pizza_client_locations is not None and self.find_order: # and self.map_discovered:
+        if self.delivery_ids is not None and self.pizza_client_locations is not None and self.find_order and self.map_discovered:
+            self.get_logger().info("Start delivery !")
             self.find_order = False
             self.resolution = msg.info.resolution
             self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
@@ -136,6 +103,7 @@ class Delivery(Node):
                 return
             self.go_to_delivery = False
             if self.waypoint_destination:
+                # Mettre juste un wait
                 print("-- in waypoint_destination")
                 """ # Does not work to only do that since path too long
                 waypoints = []
@@ -215,10 +183,10 @@ class Delivery(Node):
         self.get_logger().info(f'poi goal : {goal}')
         if path is not None:
             path = path.path
-            path_points = compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, self.path_length)
-            
+            path_points = utils.compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, 1000, False) #self.path_length)
+            self.get_logger().info(f"path_points={path_points}")
+
             if path_points is not None:
-                self.get_logger().info(f'path_points : {path_points}')
                 goal[0] = path_points[0].pose.position.x
                 goal[1] = path_points[0].pose.position.y
                 if len(path_points) == 1:
@@ -228,6 +196,7 @@ class Delivery(Node):
         else:
             self.get_logger().info(f'No path => using final goal')
             self.waypoint_destination = True
+        self.get_logger().info(f"self.waypoint_destination={self.waypoint_destination}")
         self.get_logger().info(f"value of map on the goal: {self.map[int((goal[1] - self.y) // self.resolution), int((goal[0] - self.x) // self.resolution)]}")
 
         goal_msg = NavigateToPose.Goal()

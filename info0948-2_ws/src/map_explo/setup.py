@@ -20,7 +20,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'map_discover = map_explo.map_explo:main'
+            'map_discover = map_explo.map_explo:main',
+            'delivery = map_explo.delivery:main'
         ],
     },
 )

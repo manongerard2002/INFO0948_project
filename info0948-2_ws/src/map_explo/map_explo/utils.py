@@ -62,7 +62,7 @@ def compute_path_length(path):
         length += math.hypot(dx, dy)
     return length
 
-def compute_intermediate_path(map, x, y, resolution, path, max_segment):
+def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt=True):
     print(f"max_segment={max_segment}")
     target_poses = []
 
@@ -78,7 +78,7 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment):
         length += math.hypot(dx, dy)
 
         map_value =  map[int((poses[i].pose.position.y - y) // resolution), int((poses[i].pose.position.x - x) // resolution)]
-        if map_value >= GROUND_THRESH or map_value == -1:
+        if wall_cdt and (map_value >= GROUND_THRESH or map_value == -1):
             if target_poses == []:
                 print("-------------")
                 print(f"above threshold: {map_value}")

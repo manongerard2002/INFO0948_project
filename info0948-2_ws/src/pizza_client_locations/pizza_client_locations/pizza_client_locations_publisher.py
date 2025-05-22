@@ -7,6 +7,8 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 
+from tf2_ros import TransformBroadcaster
+
 from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 #from tf2_ros import TransformBroadcaster
 
@@ -52,7 +54,7 @@ class PizzaClientLocationsPublisher(Node):
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
         # TO DEBUG
-        for i in [1,2,3,4,6,7,8,9]:
+        for i in [0,1,3,4,5,6,7,9]:
             self.identified_client[i] = True
         self.map = None
         self.resolution = None
@@ -61,11 +63,9 @@ class PizzaClientLocationsPublisher(Node):
         self.map_sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
 
     def aruco_marker_callback(self, msg):
-        self.get_logger().info(f'---------------------------')
-
         # Probably a better way to avoid these useless computations
         if all(self.identified_client):
-            self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
+            #self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
             self.publisher.publish(self.pizza_client_locations)
             return
 
@@ -131,24 +131,41 @@ class PizzaClientLocationsPublisher(Node):
             # C = camera_link_optical
             # D = delivery location
             AP = ATB @ BTC @ CP
-            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.3f}, {AP[1, 3]:.3f}, {AP[2, 3]:.3f} et rotation={quaternion_from_matrix(AP)}')
-            AP = AP @ CTD
 
-            quat = quaternion_from_matrix(AP)
-
-            """ # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
+            # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
             t = TransformStamped()
             t.header.stamp = self.get_clock().now().to_msg()
             t.header.frame_id = 'map'
-            t.child_frame_id = 'aruco_marker'
+            t.child_frame_id = f'aruco_poses_{marker_id}'
             t.transform.translation.x = AP[0, 3]
             t.transform.translation.y = AP[1, 3]
             t.transform.translation.z = AP[2, 3]
+            quat = quaternion_from_matrix(AP)
             t.transform.rotation.x = quat[0]
             t.transform.rotation.y = quat[1]
             t.transform.rotation.z = quat[2]
             t.transform.rotation.w = quat[3]
+            self.tf_static_broadcaster.sendTransform(t)
+
+            """ # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
+            t = TransformStamped()
+            t.header.stamp = self.get_clock().now().to_msg()
+            t.header.frame_id = 'camera_optical_link'
+            t.child_frame_id = 'aruco_poses'
+            t.transform.translation.x = pose.position.x
+            t.transform.translation.y = pose.position.y
+            t.transform.translation.z = pose.position.z
+            t.transform.rotation.x = pose.orientation.x
+            t.transform.rotation.y = pose.orientation.y
+            t.transform.rotation.z = pose.orientation.z
+            t.transform.rotation.w = pose.orientation.w
             self.tf_static_broadcaster.sendTransform(t) """
+            self.get_logger().info(f"static broadcast : {t.transform}")
+
+            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.3f}, {AP[1, 3]:.3f}, {AP[2, 3]:.3f} et rotation={quaternion_from_matrix(AP)}')
+            AP = AP @ CTD
+
+            quat = quaternion_from_matrix(AP)
 
             location = Pose()
             location.position.x = AP[0, 3]

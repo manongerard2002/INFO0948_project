@@ -125,7 +125,7 @@ class MapDiscover(Node):
         self.get_logger().info(f'poi goal : {goal}')
         if path is not None:
             path = path.path
-            path_points = utils.compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, self.path_length)
+            path_points = utils.compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, 1000, False) #, self.path_length)
             
             if path_points is not None:
                 self.get_logger().info(f'path_points : {path_points}')
