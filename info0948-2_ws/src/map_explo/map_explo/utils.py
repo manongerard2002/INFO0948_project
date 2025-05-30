@@ -7,12 +7,36 @@ from geometry_msgs.msg import PoseStamped
 import math
 
 from collections import deque
+from enum import Enum
 import numpy as np
 import scipy
 
 ROBOT_WIDTH = 0.22
 GROUND_THRESH = 50
 NB_WALL_NEIGHBOUR = 2
+
+class State(Enum):
+    EXPLO = 1
+    ARUCO = 2
+    DELIVERY = 3
+    FAIL = 4
+
+def create_PoseStamped(stamp, frame_id, x, y, z):
+        pose = PoseStamped()
+            
+        pose.header.frame_id = frame_id
+        pose.header.stamp = stamp
+    
+        pose.pose.position.x = x
+        pose.pose.position.y = y
+        pose.pose.position.z = z
+        
+        pose.pose.orientation.x = 0.0
+        pose.pose.orientation.y = 0.0
+        pose.pose.orientation.z = 0.0
+        pose.pose.orientation.w = 1.0
+        
+        return pose
 
 def get_borders(map_o, resolution, robot_pos):
     map = np.copy(map_o)

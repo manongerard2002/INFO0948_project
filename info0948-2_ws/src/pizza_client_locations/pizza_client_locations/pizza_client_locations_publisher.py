@@ -1,6 +1,6 @@
 import math
 
-from geometry_msgs.msg import PoseArray, Pose, TransformStamped
+from geometry_msgs.msg import PoseArray, Pose, Point, TransformStamped
 
 import numpy as np
 
@@ -50,7 +50,8 @@ class PizzaClientLocationsPublisher(Node):
 
         # faire un dico
         self.pizza_client_locations = PoseArray()
-        self.pizza_client_locations.poses = [Pose() for _ in range(NB_CLIENTS)]
+        self.pizza_client_locations.poses = [Pose(position=Point(x=1000.0, y=0.0, z=0.0)) for _ in range(NB_CLIENTS)]
+
         self.identified_client = [False for _ in range(NB_CLIENTS)]
 
         # TO DEBUG
@@ -68,6 +69,12 @@ class PizzaClientLocationsPublisher(Node):
             #self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
             self.publisher.publish(self.pizza_client_locations)
             return
+
+        """ self.get_logger().info(f'Publishing pizza client locations:')
+        for i, identified in enumerate(self.identified_client):
+            if identified:
+                pose = self.pizza_client_locations.poses[i]
+                self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}') """
 
         from_frame_rel = 'camera_link'
         to_frame_rel = 'map' # NECESSITE DE LANCER NAV2 + CARTOGRAPHER
@@ -147,19 +154,6 @@ class PizzaClientLocationsPublisher(Node):
             t.transform.rotation.w = quat[3]
             self.tf_static_broadcaster.sendTransform(t)
 
-            """ # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
-            t = TransformStamped()
-            t.header.stamp = self.get_clock().now().to_msg()
-            t.header.frame_id = 'camera_optical_link'
-            t.child_frame_id = 'aruco_poses'
-            t.transform.translation.x = pose.position.x
-            t.transform.translation.y = pose.position.y
-            t.transform.translation.z = pose.position.z
-            t.transform.rotation.x = pose.orientation.x
-            t.transform.rotation.y = pose.orientation.y
-            t.transform.rotation.z = pose.orientation.z
-            t.transform.rotation.w = pose.orientation.w
-            self.tf_static_broadcaster.sendTransform(t) """
             self.get_logger().info(f"static broadcast : {t.transform}")
 
             self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.3f}, {AP[1, 3]:.3f}, {AP[2, 3]:.3f} et rotation={quaternion_from_matrix(AP)}')
@@ -190,13 +184,7 @@ class PizzaClientLocationsPublisher(Node):
         plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
         plt.close('all')
 
-        if all(self.identified_client):
-            self.get_logger().info(f'Publishing pizza client locations:')
-            for i, identified in enumerate(self.identified_client):
-                if identified:
-                    pose = self.pizza_client_locations.poses[i]
-                    self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
-            self.publisher.publish(self.pizza_client_locations)
+        self.publisher.publish(self.pizza_client_locations)
 
     def update_map_callback(self, msg: OccupancyGrid):
         self.resolution = msg.info.resolution

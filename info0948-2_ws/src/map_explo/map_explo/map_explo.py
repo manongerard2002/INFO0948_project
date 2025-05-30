@@ -70,6 +70,8 @@ class MapDiscover(Node):
         self.get_logger().info('Waiting for rotate_angle action server...')
         self.spin_action_client.wait_for_server()
 
+        # TO DO: use Twist to turn slowly
+
         goal_msg = Spin.Goal()
         goal_msg.target_yaw = math.radians(360)  # 360° in radians
         goal_msg.time_allowance = Duration(seconds=20).to_msg()

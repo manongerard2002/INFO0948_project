@@ -1,6 +1,14 @@
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
+from action_msgs.msg import GoalStatus
+from nav_msgs.msg import OccupancyGrid
+from nav2_msgs.action import NavigateToPose, ComputePathToPose
+from tf2_ros import TransformException
+
+import numpy as np
+
+from map_explo import utils
 
 DEFAULT_PATH_LENGTH = 3
 
@@ -8,9 +16,32 @@ class FollowPath(Node):
 
     def __init__(self):
         super().__init__('follow_path')
+        self.map_sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
+        self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
+        self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
+        #spin:...
+
         self.goal_provider_client = self.create_client(???, 'goal_provider')
         self.goal_provider_request = ???.Request()
 
+        self.previous_goal_reached = False # a verifier dans le code
+        self.result = None
+
+        self.map = None
+        self.resolution = None
+        self.x = None
+        self.y = None
+
+        self.path_length = DEFAULT_PATH_LENGTH #m
+
+    # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques (enfin ici p-ê pas obligatoire)
+    def update_map_callback(self, msg: OccupancyGrid):
+        # Retrieve map information
+        self.resolution = msg.info.resolution
+        self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
+        self.x, self.y = msg.info.origin.position.x, msg.info.origin.position.y
+
+    #faut appeler cette fonction
     def send_goal_provider_request(self):
         # Get robot position
         try:
@@ -26,9 +57,130 @@ class FollowPath(Node):
             self.map_available = True
             return
 
-        future = self.cli.call_async(self.goal_provider_request)
+        self.goal_provider_request.robot_position = (robot_x, robot_y)
+        self.goal_provider_request.previous_goal_reached = self.previous_goal_reached
+        future = self.goal_provider_client.call_async(self.goal_provider_request)
         rclpy.spin_until_future_complete(self, future)
-        return self.future.result() #return un poseStamped
+        self.result = self.future.result()
+        return self.result
+
+    # faut appeler cette fonction
+    def deal_with_goal(self):
+        if self.result.status == utils.state.FAIL:
+            self.get_logger().info('Received result with state FAIL')
+        else:
+            """ if self.result.status == utils.State.EXPLORE || self.result.status == utils.State.ARUCO:
+                # SPIN: vois si c'est a faire aussi aux pts intermediaires ?
+                # et si ca se fait ici ou apres le goal (choix d'ordre d'apels imbriqués des callbacks) """
+
+            # Get path
+            goal_msg = ComputePathToPose.Goal()
+            goal_msg.goal = self.result.pose
+            goal_msg.use_start = False
+
+            self.compute_path_client.wait_for_server()
+            self.get_logger().info(f'Sending path goal : {goal_msg.goal}')
+            goal = self.compute_path_client.send_goal_async(goal_msg)
+            goal.add_done_callback(self.path_response_callback)
+        
+    def path_response_callback(self, future):
+        path_handle = future.result()
+        #TO DO: deal with this
+        if not path_handle.accepted:
+            self.get_logger().info('Path rejected :(')
+            return
+        self.get_logger().info('Path accepted :)')
+
+        self._get_result_future = path_handle.get_result_async()
+        self._get_result_future.add_done_callback(self.path_result_callback)
+        
+    def path_result_callback(self, future):
+        result = future.result().result
+        status = future.result().status
+
+        if status == GoalStatus.STATUS_SUCCEEDED:
+            self.get_logger().info('Path creation successful.')
+        elif status == GoalStatus.STATUS_ABORTED:
+            self.get_logger().warn('Path was aborted.')
+            self.previous_goal_reached = False
+        elif status == GoalStatus.STATUS_CANCELED:
+            self.get_logger().warn('Path was canceled.')
+            self.previous_goal_reached = False
+        else:
+            self.get_logger().warn(f'Unexpected result status: {status}')
+            self.previous_goal_reached = False
+        
+        # ici si ca a aborted/canceled/... est-ce que ca n'a pas de sens de quand même tenter? ca bloquera aussi ?
+
+        path = result
+
+        goal_msg = NavigateToPose.Goal()
+        goal_msg.pose = self.result.pose
+        self.get_logger().info(f'Goal : Position: x={goal_msg.pose.pose.position.x:.3f}, y={goal_msg.pose.pose.position.y:.3f}, z={goal_msg.pose.pose.position.z:.3f} - Orientation: x={goal_msg.pose.pose.orientation.x:.3f}, y={goal_msg.pose.pose.orientation.y:.3f}, z={goal_msg.pose.pose.orientation.z:.3f}, w={goal_msg.pose.pose.orientation.w:.3f}')
+        if path is not None:
+            path = path.path
+            path_points = utils.compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, 1000, False) #, self.path_length)
+            
+            if path_points is not None:
+                self.get_logger().info(f'path_points : {path_points}')
+                goal_msg.pose.pose.position.x = path_points[0].pose.position.x
+                goal_msg.pose.pose.position.y = path_points[0].pose.position.y
+            if len(path_points) > 1:
+                self.previous_goal_reached = False
+        else:
+            self.get_logger().info(f'No path => using final goal') # eest-ce que ca a du sens de quand même faire qqch
+            self.previous_goal_reached = True
+        self.get_logger().info(f"value of map on the goal: {self.map[int((goal_msg.pose.pose.position.y - self.y) // self.resolution), int((goal_msg.pose.pose.position.x - self.x) // self.resolution)]}")
+
+        self.nav_to_pose_client.wait_for_server()
+        self.goal_handle = None
+        self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.3f}, y={goal_msg.pose.pose.position.y:.3f}, z={goal_msg.pose.pose.position.z:.3f} - Orientation: x={goal_msg.pose.pose.orientation.x:.3f}, y={goal_msg.pose.pose.orientation.y:.3f}, z={goal_msg.pose.pose.orientation.z:.3f}, w={goal_msg.pose.pose.orientation.w:.3f}')
+        self.goal = self.nav_to_pose_client.send_goal_async(goal_msg)
+        self.goal.add_done_callback(self.navigate_response_callback)
+
+    def navigate_response_callback(self, future):
+        self.goal_handle = future.result()
+        if not self.goal_handle.accepted:
+            self.get_logger().info('Goal rejected :(')
+            self.previous_goal_reached = False
+            self.map_available = True # voir si necessaire
+            return
+        self.get_logger().info('Goal accepted :)')
+
+        self._get_result_future = self.goal_handle.get_result_async()
+        self._get_result_future.add_done_callback(self.navigate_result_callback)
+
+    # TO DO: revoir si la logique est tjrs ok
+    def navigate_result_callback(self, future):
+        result = future.result().result
+        status = future.result().status
+
+        if status == GoalStatus.STATUS_SUCCEEDED:
+            self.get_logger().info('Goal reached successfully.')
+            if self.path_length != DEFAULT_PATH_LENGTH:
+                self.path_length = DEFAULT_PATH_LENGTH
+        elif status == GoalStatus.STATUS_ABORTED:
+            self.get_logger().error('Goal aborted. Path planning or control failed.')
+            self.previous_goal_reached = False
+            self.path_length /= 2
+        elif status == GoalStatus.STATUS_CANCELED:
+            self.get_logger().warn('Goal was canceled.')
+            self.previous_goal_reached = False
+            self.path_length /= 2
+        else:
+            self.get_logger().warn(f'Unexpected result status: {status}')
+            self.previous_goal_reached = False
+            self.path_length /= 2
+
+        self.map_available = True # Compute a new goal
+        # ici surement appeler qqch qui a la même logique que path_result_callback
+
+
+        #ici ou en haut faire le spin
+
+        if self.result.state == utils.State.DELIVERY and self.previous_goal_reached:
+            #wait 3secondes
+            pass
 
 def main():
     rclpy.init()
