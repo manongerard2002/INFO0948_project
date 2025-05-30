@@ -226,16 +226,23 @@ class Delivery(Node):
             self.get_logger().info('Goal reached successfully.')
             if self.path_length != DEFAULT_PATH_LENGTH:
                 self.path_length = DEFAULT_PATH_LENGTH
-        elif status == GoalStatus.STATUS_ABORTED:
-            self.get_logger().error('Goal aborted. Path planning or control failed.')
-            self.path_length /= 2
-        elif status == GoalStatus.STATUS_CANCELED:
-            self.get_logger().warn('Goal was canceled.')
-            self.path_length /= 2
+            self.go_to_delivery = True # Compute a new goal
         else:
-            self.get_logger().warn(f'Unexpected result status: {status}')
-            self.path_length /= 2
+            if status == GoalStatus.STATUS_ABORTED:
+                self.get_logger().error('Goal aborted. Path planning or control failed.')
+                self.path_length /= 2
+            elif status == GoalStatus.STATUS_CANCELED:
+                self.get_logger().warn('Goal was canceled.')
+                self.path_length /= 2
+            else:
+                self.get_logger().warn(f'Unexpected result status: {status}')
+                self.path_length /= 2
+            self.get_logger().info('Now cancelling goal')
+            future = self.goal_handle.cancel_goal_async()
+            future.add_done_callback(self.cancel_goal_callback)
 
+    def cancel_goal_callback(self):
+        self.get_logger().info('Goal cancelled successfully.')
         self.go_to_delivery = True # Compute a new goal
 
     def waypoint_response_callback(self, future):

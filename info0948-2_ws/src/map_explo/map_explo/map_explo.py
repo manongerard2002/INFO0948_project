@@ -38,7 +38,7 @@ class MapDiscover(Node):
         self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         
-        self._action_client = ActionClient(self, Spin, 'spin')
+        self.spin_action_client = ActionClient(self, Spin, 'spin')
 
         self.goal = None
         self.goal_handle = None
@@ -68,14 +68,14 @@ class MapDiscover(Node):
         self.get_logger().info('---update_map_callback---')
 
         self.get_logger().info('Waiting for rotate_angle action server...')
-        self._action_client.wait_for_server()
+        self.spin_action_client.wait_for_server()
 
         goal_msg = Spin.Goal()
         goal_msg.target_yaw = math.radians(360)  # 360° in radians
         goal_msg.time_allowance = Duration(seconds=20).to_msg()
 
         self.get_logger().info('Sending 360° rotation goal...')
-        send_goal_future = self._action_client.send_goal_async(goal_msg)
+        send_goal_future = self.spin_action_client.send_goal_async(goal_msg)
         send_goal_future.add_done_callback(self.spin_response_callback)
 
     def create_PoseStamped(self, frame_id, x, y, z):
