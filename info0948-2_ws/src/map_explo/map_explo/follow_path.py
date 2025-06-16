@@ -153,8 +153,8 @@ class FollowPath(Node):
                 self.get_logger().info(f'path_points : {path_points}')
                 goal_msg.pose.pose.position.x = path_points[0].pose.position.x
                 goal_msg.pose.pose.position.y = path_points[0].pose.position.y
-            if len(path_points) > 1:
-                self.previous_goal_reached = False
+                if len(path_points) > 1:
+                    self.previous_goal_reached = False
         else:
             self.get_logger().info(f'No path => using final goal') # est-ce que ca a du sens de quand même faire qqch
             self.previous_goal_reached = True
