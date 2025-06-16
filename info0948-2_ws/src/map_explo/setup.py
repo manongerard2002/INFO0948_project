@@ -21,7 +21,9 @@ setup(
     entry_points={
         'console_scripts': [
             'map_discover = map_explo.map_explo:main',
-            'delivery = map_explo.delivery:main'
+            'delivery = map_explo.delivery:main',
+            'follow_path = map_explo.follow_path:main',
+            'goal_provider = map_explo.goal_provider:main'
         ],
     },
 )

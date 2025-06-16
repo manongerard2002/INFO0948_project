@@ -55,9 +55,9 @@ class FollowPath(Node):
             self.goal_request()
 
     def goal_request(self):
-        # Get robot position
         self.goal_requested = False
-        
+
+        # Get robot position
         try:
             transform = self.tf_buffer.lookup_transform(
                 'map',

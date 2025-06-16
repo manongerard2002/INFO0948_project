@@ -63,7 +63,7 @@ class PizzaClientLocationsPublisher(Node):
 
     def aruco_marker_callback(self, msg):
         # Probably a better way to avoid these useless computations
-        if all(pose.position.x != 1000.0 for pose in self.pizza_client_locations):
+        if all(pose.position.x != 1000.0 for pose in self.pizza_client_locations.poses):
             #self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
             self.publisher.publish(self.pizza_client_locations)
             return
@@ -83,8 +83,8 @@ class PizzaClientLocationsPublisher(Node):
 
         self.get_logger().info(f'Pizza client locations found:')
         for i, pose in enumerate(self.pizza_client_locations.poses):
-            if pose.position.x == 1000.0:
-                continue
+            """ if pose.position.x == 1000.0:
+                continue """
             self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
         # Create transformation matrix from camera_link to map
@@ -113,8 +113,11 @@ class PizzaClientLocationsPublisher(Node):
             if marker_id < 0 or marker_id > 9:
                 self.get_logger().error(f'Detected marker {marker_id} which is out of range')
                 continue
-            if pose.position.x != 1000.0:
-                self.get_logger().info(f'Already computed location of {marker_id}')
+
+            if self.pizza_client_locations.poses[marker_id].position.x != 1000.0:
+                self.get_logger().info(f'Pizza client locations found:')
+                self.get_logger().info(f'Already computed location of {marker_id} : Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
+
                 continue
             self.get_logger().info(f'Initially found: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame
@@ -171,7 +174,7 @@ class PizzaClientLocationsPublisher(Node):
             loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
             plt.scatter(*loc, color='green')
             plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
-        nb_arucos = sum(1 for pose in self.pizza_client_locations if pose.position.x != 1000.0)
+        nb_arucos = sum(1 for pose in self.pizza_client_locations.poses if pose.position.x != 1000.0)
         plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
         plt.close('all')
 
