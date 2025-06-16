@@ -56,9 +56,7 @@ class MapDiscover(Node):
 
         self.step = 1
 
-        self.tf_buffer = tf2_ros.Buffer()
-        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
-
+        c
     def update_map_callback(self, msg: OccupancyGrid):
         if not self.map_available:
             return

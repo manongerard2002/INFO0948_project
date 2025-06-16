@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import cv2
 from map_explo import utils
 
-from ros2_goal_interfaces.msg import GoalStamped    
+from ros2_goal_interfaces.srv import GoalStamped
 
 # Idee:a ajouter une gestion d'un nouveau aruco détecté lors d'une livraison: recalcul de l'ordre de la livraison pour ceux pas encore livré SI il s'agit d'un arucos qu'on devait livré, sinon osef
 
@@ -55,7 +55,7 @@ class GoalProvider(Node):
 
     # Responsible of sending back the next goal (not intermeditae) to which the robot must go
     def goal_provider_callback(self, request, response):
-        self.logger.info(f'In goal provider callback with request')
+        self.get_logger().info(f'In goal provider callback with request = {request}')
 
         if self.state == utils.State.DELIVERY:
             if request.previous_goal_reached:
@@ -63,20 +63,20 @@ class GoalProvider(Node):
             if len(self.delivery_locations) != 0:
                 self.get_logger().info("End of delivery :) ")
                 # renvoyer fail
-                response.status = utils.State.FAIL
+                response.state = utils.State.FAIL.value
             else:
-                response.status = self.state
+                response.state = self.state.value
                 self.get_delivery_goal(request, response)
             return response
-        
+
         borders = utils.get_borders(self.map, self.resolution, (request.robot_x, request.robot_y))
         pois = utils.get_pois(borders)
         self.get_logger().info(f"POIs : {pois}")
 
         if len(pois) != 0:
-            self.State == utils.State.EXPLO
+            self.state = utils.State.EXPLO
             self.aruco_path = None
-            response.status = self.state
+            response.state = self.state.value
             self.get_explo_goal(request, response, borders, pois)
         else:
             self.get_logger().info(f"No more POIs")
@@ -86,13 +86,14 @@ class GoalProvider(Node):
 
             if self.all_arucos_detected or self.aruco_path == []:
                 self.state = utils.State.DELIVERY
-                response.status = self.state
+                response.state = self.state.value
                 self.get_delivery_goal(request, response)
             else:
                 self.state = utils.State.ARUCO
-                response.status = self.state
+                response.state = self.state.value
                 self.get_aruco_goal(request, response)
 
+        self.get_logger().info(f'Sending goal response: {response}')
         return response
 
     def get_explo_goal(self, request, response, borders, pois):
@@ -104,7 +105,9 @@ class GoalProvider(Node):
         self.get_logger().info(f'The poi selected is {closest_poi}')
 
         np.save(f"output/map_{self.step}.npy", self.map)
-        _, axs = plt.subplots(1, 2, figsize=(12, 6))
+        print("ok 0")
+        """ _, axs = plt.subplots(1, 2, figsize=(12, 6))
+        print("ok 1")
         axs[0].imshow(self.map)
         axs[0].scatter(robot_x, robot_y, color='blue', s=20)
         for i, poi in enumerate(pois):
@@ -112,17 +115,22 @@ class GoalProvider(Node):
             axs[0].text(poi[0]+1, poi[1]+1, f"{i} ({poi[0]}, {poi[1]}) {distances[i]:.0f}", color='white', fontsize=8)
         axs[0].text(robot_x+1, robot_y+1, f"({robot_x}, {robot_y})", color='white', fontsize=8)
         axs[0].set_title("Map")
+        print("ok 2")
 
         axs[1].imshow(borders)
+        print("ok 3")
         axs[1].scatter(robot_x, robot_y, color='blue', s=20)
         for i, poi in enumerate(pois):
             axs[1].scatter(*poi, color='green' if i == closest_idx else 'red')
             axs[1].text(poi[0]+1, poi[1]+1, f"{i} ({poi[0]}, {poi[1]}) {distances[i]:.0f}", color='white', fontsize=8)
         axs[1].set_title("Borders and POIs")
+        print("ok 4")
         plt.savefig(f"output/map_et_borders_poi_{self.step}.jpeg")
         plt.close('all')
+        print("ok 5") """
 
         response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', closest_poi[0] * self.resolution + self.x, closest_poi[1] * self.resolution + self.y, 0.0)
+        print("ok 6")
 
         return response
 
@@ -148,7 +156,7 @@ class GoalProvider(Node):
         if len(self.aruco_path) != 0:
             response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', self.aruco_path[0][0], self.aruco_path[0][1], 0.0)
         else:
-            response.status = utils.State.FAIL
+            response.state = utils.State.FAIL.value
             self.get_logger().info("Fail request: aruco path empty")
 
         return response

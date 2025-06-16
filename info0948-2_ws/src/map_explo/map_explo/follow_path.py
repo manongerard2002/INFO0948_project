@@ -5,13 +5,14 @@ from action_msgs.msg import GoalStatus
 from nav_msgs.msg import OccupancyGrid
 from nav2_msgs.action import NavigateToPose, ComputePathToPose
 from tf2_ros import TransformException
+import tf2_ros
 
 import numpy as np
 
 from map_explo import utils
-from ros2_goal_interfaces.msg import GoalStamped
+from ros2_goal_interfaces.srv import GoalStamped
 
-DEFAULT_PATH_LENGTH = 3
+DEFAULT_PATH_LENGTH = 4
 
 class FollowPath(Node):
 
@@ -28,6 +29,9 @@ class FollowPath(Node):
         timer_period = 1  # seconds
         self.goal_requested = True
         self.timer = self.create_timer(timer_period, self.timer_callback)
+
+        self.tf_buffer = tf2_ros.Buffer()
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
 
         self.previous_goal_reached = False # a verifier dans le code
         self.result = None
@@ -51,7 +55,7 @@ class FollowPath(Node):
         self.x, self.y = msg.info.origin.position.x, msg.info.origin.position.y
 
     def timer_callback(self):
-        if self.map !=  None and self.goal_requested:
+        if self.map is not None and self.goal_requested:
             self.goal_request()
 
     def goal_request(self):
@@ -75,17 +79,23 @@ class FollowPath(Node):
         self.goal_provider_request.robot_x = robot_x
         self.goal_provider_request.robot_y = robot_y
         self.goal_provider_request.previous_goal_reached = self.previous_goal_reached
+        self.get_logger().info(f'requesting a goal={self.goal_provider_request}')
+        self.goal_provider_client.wait_for_service()
         future = self.goal_provider_client.call_async(self.goal_provider_request)
-        rclpy.spin_until_future_complete(self, future)
-        self.result = self.future.result()
+        future.add_done_callback(self.goal_response_callback)
+
+    def goal_response_callback(self, future):
+        self.result = future.result()
+        self.get_logger().info(f'got a result: {self.result}')
         self.deal_with_goal()
         #return self.result
 
     def deal_with_goal(self):
-        if self.result.status == utils.state.FAIL:
+        self.get_logger().info('In deal with goal')
+        if self.result.state == utils.State.FAIL:
             self.get_logger().info('Received result with state FAIL')
         else:
-            """ if self.result.status == utils.State.EXPLORE || self.result.status == utils.State.ARUCO:
+            """ if self.result.state == utils.State.EXPLORE || self.result.state == utils.State.ARUCO:
                 # SPIN: voir si c'est a faire aussi aux pts intermediaires ?
                 # et si ca se fait ici ou apres le goal (choix d'ordre d'apels imbriqués des callbacks) """
 

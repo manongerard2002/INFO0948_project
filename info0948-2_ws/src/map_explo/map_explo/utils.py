@@ -263,3 +263,79 @@ def find_path(start, graph):
     
     dfs_rec(graph, start, set())
     return path
+
+def get_graph_from_aruco(ground_map, corners):
+    pixel_queue = deque()
+
+    graph_map = np.full(ground_map.shape, -1)
+    distance_map = np.full(ground_map.shape, 0)
+    
+    height, width = ground_map.shape
+     
+    neighbour_pixel = [(1,0), (-1,0), (0,1), (0,-1)]
+    graph_edges = {}
+
+    for i, p in enumerate(corners):
+        p = p.astype(np.int64)
+        
+        KERNEL_SIZE = 0 if ground_map[p[0], p[1]] else 6
+        
+        x = slice(max(0, p[0]-KERNEL_SIZE), min(height, p[0]+KERNEL_SIZE+1), 1)
+        y = slice(max(0, p[1]-KERNEL_SIZE), min(width, p[1]+KERNEL_SIZE+1), 1)
+        
+        ground = ground_map[x, y].astype(np.int32)
+        graph_map[x, y] = -1 + ground * (i+1)
+        #print(-1 + ground * (i+1), graph_map[x, y].shape)
+        
+        rows, cols = np.where(ground == 1)
+        
+        for j in range(len(rows)):
+            pixel_queue.append((rows[j]+x.start, cols[j]+y.start, 0))
+        
+    while len(pixel_queue) > 0:
+        x, y, dist = pixel_queue.popleft()
+        color = graph_map[x, y]
+        
+        for offset in neighbour_pixel:
+            x_, y_ = x+offset[0], y+offset[1]
+            
+            if not(0 < x_ < ground_map.shape[0] and 0 < y_ < ground_map.shape[1]):
+                continue
+            
+            if ground_map[x_, y_] and graph_map[x_, y_] == -1:
+                graph_map[x_, y_] = color
+                distance_map[x_, y_] = dist+1
+                pixel_queue.append((x_, y_, dist+1))
+                
+            if ground_map[x_, y_] and graph_map[x_, y_] != -1 and graph_map[x_, y_] != color:
+                color2 = graph_map[x_, y_] 
+
+                if (color > color2) and (color, color2) not in graph_edges.keys():
+                    graph_edges[(color, color2)] = dist+distance_map[x_, y_]
+                
+    graph = {node: [] for node in list(range(len(corners)))}
+    for u, v in graph_edges:
+        graph[u].append(v)
+        graph[v].append(u)
+                    
+    return graph, corners, graph_edges, graph_map
+
+def graph_to_spanning_tree_bfs(graph, start):
+    visited = set()
+    spanning_tree = {node: [] for node in graph}
+    queue = deque()
+
+    visited.add(start)
+    queue.append(start)
+
+    while queue:
+        current = queue.popleft()
+        for neighbor in graph[current]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+                spanning_tree[current].append(neighbor)
+                spanning_tree[neighbor].append(current)
+
+    return spanning_tree
