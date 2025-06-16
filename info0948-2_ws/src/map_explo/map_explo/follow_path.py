@@ -9,6 +9,7 @@ from tf2_ros import TransformException
 import numpy as np
 
 from map_explo import utils
+from ros2_goal_interfaces.msg import GoalStamped
 
 DEFAULT_PATH_LENGTH = 3
 
@@ -21,12 +22,17 @@ class FollowPath(Node):
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         #spin:...
 
-        self.goal_provider_client = self.create_client(???, 'goal_provider')
-        self.goal_provider_request = ???.Request()
+        self.goal_provider_client = self.create_client(GoalStamped, 'goal_provider')
+        self.goal_provider_request = GoalStamped.Request()
+
+        timer_period = 1  # seconds
+        self.goal_requested = True
+        self.timer = self.create_timer(timer_period, self.timer_callback)
 
         self.previous_goal_reached = False # a verifier dans le code
         self.result = None
 
+        self.map_requested = True
         self.map = None
         self.resolution = None
         self.x = None
@@ -34,16 +40,24 @@ class FollowPath(Node):
 
         self.path_length = DEFAULT_PATH_LENGTH #m
 
-    # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques (enfin ici p-ê pas obligatoire)
     def update_map_callback(self, msg: OccupancyGrid):
+        if not self.map_requested:
+            return
+
+        self.map_requested = False
         # Retrieve map information
         self.resolution = msg.info.resolution
         self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
         self.x, self.y = msg.info.origin.position.x, msg.info.origin.position.y
 
-    #faut appeler cette fonction
-    def send_goal_provider_request(self):
+    def timer_callback(self):
+        if self.map !=  None and self.goal_requested:
+            self.goal_request()
+
+    def goal_request(self):
         # Get robot position
+        self.goal_requested = False
+        
         try:
             transform = self.tf_buffer.lookup_transform(
                 'map',
@@ -54,23 +68,25 @@ class FollowPath(Node):
             self.get_logger().info(f'robot position: {robot_x}, {robot_y}')
         except TransformException as ex:
             self.get_logger().info(f'Could not transform to get the robot position: {ex}')
-            self.map_available = True
+            self.map_requested = True
+            self.goal_requested = True
             return
 
-        self.goal_provider_request.robot_position = (robot_x, robot_y)
+        self.goal_provider_request.robot_x = robot_x
+        self.goal_provider_request.robot_y = robot_y
         self.goal_provider_request.previous_goal_reached = self.previous_goal_reached
         future = self.goal_provider_client.call_async(self.goal_provider_request)
         rclpy.spin_until_future_complete(self, future)
         self.result = self.future.result()
-        return self.result
+        self.deal_with_goal()
+        #return self.result
 
-    # faut appeler cette fonction
     def deal_with_goal(self):
         if self.result.status == utils.state.FAIL:
             self.get_logger().info('Received result with state FAIL')
         else:
             """ if self.result.status == utils.State.EXPLORE || self.result.status == utils.State.ARUCO:
-                # SPIN: vois si c'est a faire aussi aux pts intermediaires ?
+                # SPIN: voir si c'est a faire aussi aux pts intermediaires ?
                 # et si ca se fait ici ou apres le goal (choix d'ordre d'apels imbriqués des callbacks) """
 
             # Get path
@@ -88,6 +104,8 @@ class FollowPath(Node):
         #TO DO: deal with this
         if not path_handle.accepted:
             self.get_logger().info('Path rejected :(')
+            self.goal_requested = True
+            self.map_requested = True
             return
         self.get_logger().info('Path accepted :)')
 
@@ -128,7 +146,7 @@ class FollowPath(Node):
             if len(path_points) > 1:
                 self.previous_goal_reached = False
         else:
-            self.get_logger().info(f'No path => using final goal') # eest-ce que ca a du sens de quand même faire qqch
+            self.get_logger().info(f'No path => using final goal') # est-ce que ca a du sens de quand même faire qqch
             self.previous_goal_reached = True
         self.get_logger().info(f"value of map on the goal: {self.map[int((goal_msg.pose.pose.position.y - self.y) // self.resolution), int((goal_msg.pose.pose.position.x - self.x) // self.resolution)]}")
 
@@ -143,7 +161,8 @@ class FollowPath(Node):
         if not self.goal_handle.accepted:
             self.get_logger().info('Goal rejected :(')
             self.previous_goal_reached = False
-            self.map_available = True # voir si necessaire
+            self.map_requested = True
+            self.goal_requested = True
             return
         self.get_logger().info('Goal accepted :)')
 
@@ -172,7 +191,9 @@ class FollowPath(Node):
             self.previous_goal_reached = False
             self.path_length /= 2
 
-        self.map_available = True # Compute a new goal
+        self.map_requested = True
+
+        # Compute a new goal
         # ici surement appeler qqch qui a la même logique que path_result_callback
 
 
@@ -181,6 +202,7 @@ class FollowPath(Node):
         if self.result.state == utils.State.DELIVERY and self.previous_goal_reached:
             #wait 3secondes
             pass
+        self.goal_requested = True
 
 def main():
     rclpy.init()

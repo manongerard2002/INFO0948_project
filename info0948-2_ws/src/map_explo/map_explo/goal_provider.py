@@ -12,6 +12,8 @@ import matplotlib.pyplot as plt
 import cv2
 from map_explo import utils
 
+from ros2_goal_interfaces.msg import GoalStamped    
+
 # Idee:a ajouter une gestion d'un nouveau aruco détecté lors d'une livraison: recalcul de l'ordre de la livraison pour ceux pas encore livré SI il s'agit d'un arucos qu'on devait livré, sinon osef
 
 class GoalProvider(Node):
@@ -21,9 +23,9 @@ class GoalProvider(Node):
         self.state = utils.State.EXPLO
 
         # TO DO: créé notre propre structure
-        # request: .robot_position (robot_x, robot_y), .previous_goal_reached
+        # request: .robot_x, .robot_y, .previous_goal_reached
         # response .pose (PoseStamped : position du next goal), .utils.State
-        self.goal_provider_srv = self.create_service(???, 'goal_provider', self.goal_provider_callback)
+        self.goal_provider_srv = self.create_service(GoalStamped, 'goal_provider', self.goal_provider_callback)
 
         self.map_sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
         self.delivery_client_id_sub = self.create_subscription(Int32MultiArray, "delivery_locations", self.delivery_locations_callback, 10)
@@ -67,7 +69,7 @@ class GoalProvider(Node):
                 self.get_delivery_goal(request, response)
             return response
         
-        borders = utils.get_borders(self.map, self.resolution, request.robot_position)
+        borders = utils.get_borders(self.map, self.resolution, (request.robot_x, request.robot_y))
         pois = utils.get_pois(borders)
         self.get_logger().info(f"POIs : {pois}")
 
@@ -94,7 +96,8 @@ class GoalProvider(Node):
         return response
 
     def get_explo_goal(self, request, response, borders, pois):
-        robot_x, robot_y = request.robot_position
+        robot_x = request.robot_x
+        robot_y = request.robot_y
         distances = [(poi[0] - robot_x)**2 + (poi[1] - robot_y)**2 for poi in pois] #euclidean norm mais sans sqrt car inutile
         closest_idx = np.argmin(distances)
         closest_poi = pois[closest_idx]
@@ -125,8 +128,8 @@ class GoalProvider(Node):
 
     def get_aruco_goal(self, request, response):
         if self.aruco_path is None:
-            robot_x, robot_y = request.robot_position
-            filtered_map = utils.get_filtered_map(map, 0.05, (robot_x, robot_y))
+            robot_pos = (request.robot_x, request.robot_y)
+            filtered_map = utils.get_filtered_map(map, 0.05, robot_pos)
 
             skeleton = utils.medial_axis(filtered_map)
             dead_ends = utils.find_skeleton_dead_end(skeleton)
@@ -135,7 +138,10 @@ class GoalProvider(Node):
             filtered_corners = utils.filter_nearest_points(corners, dead_ends, 3)
 
             graph, nodes, _ =  utils.get_graph_from_point(skeleton, filtered_corners)
-            path = utils.find_path(???, graph)
+            
+            node_distance = [utils.euclidean_dist(robot_pos, node) for node in nodes]
+            start_node = np.argmin(node_distance)
+            path = utils.find_path(start_node, graph)
             
             self.aruco_path = [nodes[p] for p in path]
 
@@ -182,7 +188,7 @@ class GoalProvider(Node):
     def location_callback(self, msg):
         if not self.all_arucos_detected:
             self.pizza_client_locations = msg.poses
-            if all(pose.position.x < 1000 for pose in self.pizza_client_locations):
+            if all(pose.position.x != 1000.0 for pose in self.pizza_client_locations):
                 self.get_logger().info(f'All arucos detected!')
                 self.all_arucos_detected = True
 
