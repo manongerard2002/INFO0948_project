@@ -1,8 +1,4 @@
 import scipy.ndimage
-import rclpy
-from rclpy.node import Node
-from rclpy.action import ActionClient
-from nav2_msgs.action import ComputePathToPose, NavigateToPose
 from geometry_msgs.msg import PoseStamped
 import math
 
@@ -22,21 +18,21 @@ class State(Enum):
     FAIL = 4
 
 def create_PoseStamped(stamp, frame_id, x, y, z):
-        pose = PoseStamped()
-            
-        pose.header.frame_id = frame_id
-        pose.header.stamp = stamp
+    pose = PoseStamped()
+        
+    pose.header.frame_id = frame_id
+    pose.header.stamp = stamp
+
+    pose.pose.position.x = x
+    pose.pose.position.y = y
+    pose.pose.position.z = z
     
-        pose.pose.position.x = x
-        pose.pose.position.y = y
-        pose.pose.position.z = z
-        
-        pose.pose.orientation.x = 0.0
-        pose.pose.orientation.y = 0.0
-        pose.pose.orientation.z = 0.0
-        pose.pose.orientation.w = 1.0
-        
-        return pose
+    pose.pose.orientation.x = 0.0
+    pose.pose.orientation.y = 0.0
+    pose.pose.orientation.z = 0.0
+    pose.pose.orientation.w = 1.0
+    
+    return pose
 
 def get_borders(map_o, resolution, robot_pos):
     map = np.copy(map_o)
@@ -69,6 +65,7 @@ def get_borders(map_o, resolution, robot_pos):
     map[undetermined & ~dilation] = 0
 
     map_conv = scipy.signal.convolve2d(map, kernel)[1:-1,1:-1]
+
     return (map_conv > 3) & (map_conv < 7)
 
 def get_pois(frontier):
@@ -85,14 +82,14 @@ def get_pois(frontier):
 
     return poi
 
-def compute_path_length(path):
+""" def compute_path_length(path):
     length = 0.0
     poses = path.poses
     for i in range(1, len(poses)):
         dx = poses[i].pose.position.x - poses[i - 1].pose.position.x
         dy = poses[i].pose.position.y - poses[i - 1].pose.position.y
         length += math.hypot(dx, dy)
-    return length
+    return length """
 
 def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt=True):
     print(f"max_segment={max_segment}")
@@ -128,7 +125,6 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
 
     return target_poses
 
-
 def get_filtered_map(map_o, resolution, origin):
     map = np.copy(map_o)
     kernel = np.full((3,3), 1)
@@ -148,7 +144,7 @@ def get_filtered_map(map_o, resolution, origin):
     return labeled_map == labeled_map[origin[1], origin[0]]
 
 def find_skeleton_dead_end(skeleton):
-    neighbors = scipy.signal.convolve(skeleton.astype(np.uint8), np.ones((3, 3)), mode='constant')
+    neighbors = scipy.ndimage.convolve(skeleton.astype(np.uint8), np.ones((3, 3)), mode='constant')
     
     dead_ends = np.argwhere((skeleton == 1) & (neighbors == 2))
     #junctions = np.argwhere((skeleton == 1) & (neighbors >= 4))
@@ -209,7 +205,7 @@ def get_graph_from_point(skeleton, corners):
                 color2 = graph_map[x_, y_]
                 if dist > MAX_PATH_LENGTH and color < color2:
                     end_corners.append(np.array([x_, y_]))
-                    
+
                     graph_edges.append((color, graph_node_count))
                     graph_edges.append((color2, graph_node_count))
                     graph_node_count += 1

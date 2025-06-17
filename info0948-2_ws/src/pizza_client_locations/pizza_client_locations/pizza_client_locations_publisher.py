@@ -10,7 +10,6 @@ from rclpy.node import Node
 from tf2_ros import TransformBroadcaster
 
 from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
-#from tf2_ros import TransformBroadcaster
 
 from tf2_ros import TransformException
 from tf2_ros.buffer import Buffer
@@ -23,7 +22,8 @@ from scipy.spatial.transform import Rotation as R
 import matplotlib.pyplot as plt
 from nav_msgs.msg import OccupancyGrid
 
-NB_CLIENTS = 10 # DEBUG
+NB_CLIENTS = 10
+DEFAULT_X = 1000.0
 
 def create_transformation_matrix(translation, rotation):
     tx, ty, tz = translation
@@ -41,7 +41,6 @@ class PizzaClientLocationsPublisher(Node):
         super().__init__('pizza_client_locations_publisher')
 
         self.tf_static_broadcaster = StaticTransformBroadcaster(self)
-        # self.tf_broadcaster = TransformBroadcaster(self)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
@@ -50,7 +49,7 @@ class PizzaClientLocationsPublisher(Node):
 
         # faire un dico
         self.pizza_client_locations = PoseArray()
-        self.pizza_client_locations.poses = [Pose(position=Point(x=1000.0, y=0.0, z=0.0)) for _ in range(NB_CLIENTS)]
+        self.pizza_client_locations.poses = [Pose(position=Point(x=DEFAULT_X, y=0.0, z=0.0)) for _ in range(NB_CLIENTS)]
 
         # TO DEBUG
         """ for i in [0,1,3,4,5,6,7,9]:
@@ -63,7 +62,7 @@ class PizzaClientLocationsPublisher(Node):
 
     def aruco_marker_callback(self, msg):
         # Probably a better way to avoid these useless computations
-        if all(pose.position.x != 1000.0 for pose in self.pizza_client_locations.poses):
+        if all(pose.position.x != DEFAULT_X for pose in self.pizza_client_locations.poses):
             #self.get_logger().info(f'Publishing pizza client locations: {self.pizza_client_locations}')
             self.publisher.publish(self.pizza_client_locations)
             return
@@ -83,7 +82,7 @@ class PizzaClientLocationsPublisher(Node):
 
         self.get_logger().info(f'Pizza client locations found:')
         for i, pose in enumerate(self.pizza_client_locations.poses):
-            """ if pose.position.x == 1000.0:
+            """ if pose.position.x == DEFAULT_X:
                 continue """
             self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
@@ -114,7 +113,7 @@ class PizzaClientLocationsPublisher(Node):
                 self.get_logger().error(f'Detected marker {marker_id} which is out of range')
                 continue
 
-            if self.pizza_client_locations.poses[marker_id].position.x != 1000.0:
+            if self.pizza_client_locations.poses[marker_id].position.x != DEFAULT_X:
                 self.get_logger().info(f'Pizza client locations found:')
                 self.get_logger().info(f'Already computed location of {marker_id} : Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
 
@@ -125,7 +124,6 @@ class PizzaClientLocationsPublisher(Node):
             CP = create_transformation_matrix(
                     [pose.position.x, pose.position.y, pose.position.z],
                     [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
-            #self.get_logger().info(f'CP= {CP}')
 
             # Compute the transformation matrix for position of delivery location (facing the aruco at 50cm) in map frame
             # A = map
@@ -169,12 +167,12 @@ class PizzaClientLocationsPublisher(Node):
 
         plt.imshow(self.map)
         for i, pose in enumerate(self.pizza_client_locations.poses):
-            if pose.position.x == 1000.0:
+            if pose.position.x == DEFAULT_X:
                 continue
             loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
             plt.scatter(*loc, color='green')
             plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
-        nb_arucos = sum(1 for pose in self.pizza_client_locations.poses if pose.position.x != 1000.0)
+        nb_arucos = sum(1 for pose in self.pizza_client_locations.poses if pose.position.x != DEFAULT_X)
         plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
         plt.close('all')
 
