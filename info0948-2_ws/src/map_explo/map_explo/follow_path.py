@@ -3,9 +3,10 @@ from rclpy.node import Node
 from rclpy.action import ActionClient
 from action_msgs.msg import GoalStatus
 from nav_msgs.msg import OccupancyGrid
-from nav2_msgs.action import NavigateToPose, ComputePathToPose
+from nav2_msgs.action import NavigateToPose, ComputePathToPose, Wait
 from geometry_msgs.msg import Twist
 from tf2_ros import TransformException
+
 import tf2_ros
 
 import numpy as np
@@ -28,6 +29,7 @@ class FollowPath(Node):
         self.compute_path_client = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
         self.nav_to_pose_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.spin_publisher = self.create_publisher(Twist, 'cmd_vel', 10)
+        self.wait_client = ActionClient(self, Wait, 'wait')
 
         self.goal_provider_client = self.create_client(GoalStamped, 'goal_provider')
         self.goal_provider_request = GoalStamped.Request()
@@ -48,7 +50,7 @@ class FollowPath(Node):
         self.x = None
         self.y = None
 
-        self.angular_speed = 0.5 # rad/s
+        self.angular_speed = 0.8 # A REMETTRE TOD0 0.35 # rad/s
 
         self.path_length = DEFAULT_PATH_LENGTH #m
 
@@ -77,7 +79,7 @@ class FollowPath(Node):
                 'map',
                 'base_link', # a voir lequel mettre
                 rclpy.time.Time())
-            robot_x, robot_y = utils.pos_real_to_matrix((transform.transform.translation.x, transform.transform.translation.y), self.x, self.y, self.resolution)
+            robot_x, robot_y = transform.transform.translation.x, transform.transform.translation.y
         except TransformException as ex:
             self.get_logger().info(f'Could not transform to get the robot position: {ex}')
             self.map_requested = True
@@ -95,7 +97,7 @@ class FollowPath(Node):
 
     def goal_response_callback(self, future):
         self.result = future.result()
-        self.get_logger().info(f'got a result: State:{self.result.state} - Position: x={self.result.pose.pose.position.x:.3f}, y={self.result.pose.pose.position.y:.3f}, z={self.result.pose.pose.position.z:.3f} - Orientation: x={self.result.pose.pose.orientation.x:.3f}, y={self.result.pose.pose.orientation.y:.3f}, z={self.result.pose.pose.orientation.z:.3f}, w={self.result.pose.pose.orientation.w:.3f}')
+        self.get_logger().info(f'got a result: State:{self.result.state} - Position: x={self.result.pose.pose.position.x:.1f}, y={self.result.pose.pose.position.y:.1f}, z={self.result.pose.pose.position.z:.1f} - Orientation: x={self.result.pose.pose.orientation.x:.1f}, y={self.result.pose.pose.orientation.y:.1f}, z={self.result.pose.pose.orientation.z:.1f}, w={self.result.pose.pose.orientation.w:.1f}')
 
         if self.result.state == utils.State.FAIL.value:
             self.get_logger().info('Received result with state FAIL')
@@ -134,7 +136,7 @@ class FollowPath(Node):
             goal_msg.use_start = False
 
             self.compute_path_client.wait_for_server()
-            self.get_logger().info(f'Sending path goal: Position: x={goal_msg.goal.pose.position.x:.3f}, y={goal_msg.goal.pose.position.y:.3f}, z={goal_msg.goal.pose.position.z:.3f} - Orientation: x={goal_msg.goal.pose.orientation.x:.3f}, y={goal_msg.goal.pose.orientation.y:.3f}, z={goal_msg.goal.pose.orientation.z:.3f}, w={goal_msg.goal.pose.orientation.w:.3f}')
+            self.get_logger().info(f'Sending path goal: Position: x={goal_msg.goal.pose.position.x:.1f}, y={goal_msg.goal.pose.position.y:.1f}, z={goal_msg.goal.pose.position.z:.1f} - Orientation: x={goal_msg.goal.pose.orientation.x:.1f}, y={goal_msg.goal.pose.orientation.y:.1f}, z={goal_msg.goal.pose.orientation.z:.1f}, w={goal_msg.goal.pose.orientation.w:.1f}')
 
             goal = self.compute_path_client.send_goal_async(goal_msg)
             goal.add_done_callback(self.path_response_callback)
@@ -194,7 +196,7 @@ class FollowPath(Node):
 
         self.nav_to_pose_client.wait_for_server()
         self.goal_handle = None
-        self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.3f}, y={goal_msg.pose.pose.position.y:.3f}, z={goal_msg.pose.pose.position.z:.3f} - Orientation: x={goal_msg.pose.pose.orientation.x:.3f}, y={goal_msg.pose.pose.orientation.y:.3f}, z={goal_msg.pose.pose.orientation.z:.3f}, w={goal_msg.pose.pose.orientation.w:.3f}')
+        self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.1f}, y={goal_msg.pose.pose.position.y:.1f}, z={goal_msg.pose.pose.position.z:.1f} - Orientation: x={goal_msg.pose.pose.orientation.x:.1f}, y={goal_msg.pose.pose.orientation.y:.1f}, z={goal_msg.pose.pose.orientation.z:.1f}, w={goal_msg.pose.pose.orientation.w:.1f}')
         self.goal = self.nav_to_pose_client.send_goal_async(goal_msg)
         self.goal.add_done_callback(self.navigate_response_callback)
 
@@ -239,11 +241,33 @@ class FollowPath(Node):
         if self.result.state == utils.State.DELIVERY.value and self.previous_goal_reached:
             # ici mettre un vrai wait ction client
             # wait 3secondes
-            start_time = self.get_clock().now().seconds_nanoseconds()[0]
+            """ start_time = self.get_clock().now().seconds_nanoseconds()[0]
             while rclpy.ok():
                 now = self.get_clock().now().seconds_nanoseconds()[0]
                 if now - start_time >= 3:
-                    break
+                    break """
+            self.get_logger().info("Waiting for 3 seconds")
+            goal_msg = Wait.Goal()
+            goal_msg.time.sec = 3 #seconds
+            self.send_goal_future = self.wait_client.send_goal_async(goal_msg)
+            self.send_goal_future.add_done_callback(self.wait_callback)
+        else:
+            self.goal_requested = True
+        
+    def wait_callback(self, future):
+        goal_handle = future.result()
+        if not goal_handle.accepted:
+            self.get_logger().error('Wait was rejected.')
+            self.goal_requested = True
+            return
+        self.get_logger().info('Wait accepted.')
+        
+        # Get notified when the goal is done
+        self._get_result_future = goal_handle.get_result_async()
+        self._get_result_future.add_done_callback(self.wait_result_callback)
+
+    def wait_result_callback(self, future):
+        self.get_logger().info('Wait finished.')
         self.goal_requested = True
 
 def main():

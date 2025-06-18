@@ -26,7 +26,7 @@ sleep 1
 ros2 launch turtlebot3_cartographer cartographer.launch.py &
 CAR_PID=$!
 
-ros2 launch turtlebot3_navigation2 navigation2.launch.py params_file:='my_nav6_params.yaml' &
+ros2 launch turtlebot3_navigation2 navigation2.launch.py params_file:='my_nav7_params.yaml' &
 NAV_PID=$!
 
 wait $CAR_PID $NAV_PID

@@ -84,9 +84,9 @@ class PizzaClientLocationsPublisher(Node):
 
         self.get_logger().info(f'Pizza client locations found:')
         for i, pose in enumerate(self.pizza_client_locations.poses):
-            """ if pose.position.x == DEFAULT_X:
-                continue """
-            self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
+            if pose.position.x == DEFAULT_X:
+                continue
+            self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
 
         # Create transformation matrix from camera_link to map
         # A = map
@@ -107,7 +107,7 @@ class PizzaClientLocationsPublisher(Node):
         # D = delivery location
         CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) @ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
         #self.get_logger().info(f'CTD= {CTD}')
-        self.get_logger().info(f'CTD: translation={CTD[0,3]:.3f}, {CTD[1,3]:.3f}, {CTD[2,3]:.3f} et rotation={quaternion_from_matrix(CTD)}')
+        self.get_logger().info(f'CTD: translation={CTD[0,3]:.1f}, {CTD[1,3]:.1f}, {CTD[2,3]:.1f} et rotation={quaternion_from_matrix(CTD)}')
 
         for marker_id, pose in zip(msg.marker_ids, msg.poses):
             self.get_logger().info(f'Computing location of {marker_id}')
@@ -117,10 +117,10 @@ class PizzaClientLocationsPublisher(Node):
 
             if self.pizza_client_locations.poses[marker_id].position.x != DEFAULT_X:
                 self.get_logger().info(f'Pizza client locations found:')
-                self.get_logger().info(f'Already computed location of {marker_id} : Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
+                self.get_logger().info(f'Already computed location of {marker_id} : Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
 
                 continue
-            self.get_logger().info(f'Initially found: Position: x={pose.position.x:.3f}, y={pose.position.y:.3f}, z={pose.position.z:.3f} - Orientation: x={pose.orientation.x:.3f}, y={pose.orientation.y:.3f}, z={pose.orientation.z:.3f}, w={pose.orientation.w:.3f}')
+            self.get_logger().info(f'Initially found: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame
             # C = camera_link_optical
             CP = create_transformation_matrix(
@@ -151,7 +151,7 @@ class PizzaClientLocationsPublisher(Node):
 
             self.get_logger().info(f"static broadcast : {t.transform}")
 
-            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.3f}, {AP[1, 3]:.3f}, {AP[2, 3]:.3f} et rotation={quaternion_from_matrix(AP)}')
+            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.1f}, {AP[1, 3]:.1f}, {AP[2, 3]:.1f} et rotation={quaternion_from_matrix(AP)}')
             AP = AP @ CTD
 
             quat = quaternion_from_matrix(AP)
@@ -164,19 +164,20 @@ class PizzaClientLocationsPublisher(Node):
             location.orientation.y = quat[1]
             location.orientation.z = quat[2]
             location.orientation.w = quat[3]
-            self.get_logger().info(f'Location of aruco delivery found: Position: x={location.position.x:.3f}, y={location.position.y:.3f}, z={location.position.z:.3f} - Orientation: x={location.orientation.x:.3f}, y={location.orientation.y:.3f}, z={location.orientation.z:.3f}, w={location.orientation.w:.3f}')
+            self.get_logger().info(f'Location of aruco delivery found: Position: x={location.position.x:.1f}, y={location.position.y:.1f}, z={location.position.z:.1f} - Orientation: x={location.orientation.x:.1f}, y={location.orientation.y:.1f}, z={location.orientation.z:.1f}, w={location.orientation.w:.1f}')
             self.pizza_client_locations.poses[marker_id] = location
 
-        plt.imshow(self.map)
-        for i, pose in enumerate(self.pizza_client_locations.poses):
-            if pose.position.x == DEFAULT_X:
-                continue
-            loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
-            plt.scatter(*loc, color='green')
-            plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
-        nb_arucos = sum(1 for pose in self.pizza_client_locations.poses if pose.position.x != DEFAULT_X)
-        plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
-        plt.close('all')
+        if self.map is not None:
+            plt.imshow(self.map)
+            for i, pose in enumerate(self.pizza_client_locations.poses):
+                if pose.position.x == DEFAULT_X:
+                    continue
+                loc = ((pose.position.x -self.x) // self.resolution, (pose.position.y -self.y) // self.resolution)
+                plt.scatter(*loc, color='green')
+                plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]:.1f}, {loc[1]:.1f})", color='white', fontsize=8)
+            nb_arucos = sum(1 for pose in self.pizza_client_locations.poses if pose.position.x != DEFAULT_X)
+            plt.savefig(f"output/delivery_{nb_arucos}.jpeg")
+            plt.close('all')
 
         self.publisher.publish(self.pizza_client_locations)
 

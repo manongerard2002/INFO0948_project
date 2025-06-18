@@ -7,7 +7,7 @@ from enum import Enum
 import numpy as np
 import scipy
 
-ROBOT_WIDTH = 0.22
+ROBOT_WIDTH = 0.3
 GROUND_THRESH = 50
 NB_WALL_NEIGHBOUR = 2
 
@@ -197,6 +197,10 @@ def get_graph_from_point(skeleton, corners):
         
         for offset in neighbour_pixel:
             x_, y_ = x+offset[0], y+offset[1]
+            
+            if not(0 < x_ < skeleton.shape[0] and 0 < y_ < skeleton.shape[1]):
+                continue
+            
             if skeleton[x_, y_] and graph_map[x_, y_] == -1:
                 graph_map[x_, y_] = color
                 pixel_queue.append((x_, y_, dist+1))
@@ -261,6 +265,7 @@ def find_path(start, graph):
     return path
 
 def get_graph_from_aruco(ground_map, corners):
+    corners = np.flip(np.array(corners), axis=1)
     pixel_queue = deque()
 
     graph_map = np.full(ground_map.shape, -1)
@@ -341,3 +346,25 @@ def pos_matrix_to_real(pos, originx, originy, resolution):
 
 def pos_real_to_matrix(pos, originx, originy, resolution):
     return int((float(pos[0])-originx) / resolution), int((float(pos[1])-originy) / resolution)
+
+def plot_skeleton_with_points(maze, skeleton, dead_ends = None, junctions = None, ax=None):
+
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(6,6))
+    ax.imshow(maze, cmap='gray', interpolation='nearest')
+    
+    # Overlay skeleton in gray (semi-transparent)
+    ax.imshow(np.ma.masked_where(skeleton == 0, skeleton), cmap='Greys', alpha=0.6)
+    
+    # Plot key points
+    if dead_ends is None:
+        return ax
+    for y, x in dead_ends:
+        ax.plot(x, y, 'ro', label='Dead End' if 'Dead End' not in ax.get_legend_handles_labels()[1] else "")
+    
+    if junctions is None:
+        return ax
+    for y, x in junctions:
+        ax.plot(x, y, 'bo', label='Junction' if 'Junction' not in ax.get_legend_handles_labels()[1] else "")
+        
+    return ax

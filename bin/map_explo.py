@@ -139,7 +139,7 @@ class MapDiscover(Node):
 
         self.nav_to_pose_client.wait_for_server()
         self.goal_handle = None
-        self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.3f}, y={goal_msg.pose.pose.position.y:.3f}, z={goal_msg.pose.pose.position.z:.3f} - Orientation: x={goal_msg.pose.pose.orientation.x:.3f}, y={goal_msg.pose.pose.orientation.y:.3f}, z={goal_msg.pose.pose.orientation.z:.3f}, w={goal_msg.pose.pose.orientation.w:.3f}')
+        self.get_logger().info(f'Sending navigation goal : Position: x={goal_msg.pose.pose.position.x:.1f}, y={goal_msg.pose.pose.position.y:.1f}, z={goal_msg.pose.pose.position.z:.1f} - Orientation: x={goal_msg.pose.pose.orientation.x:.1f}, y={goal_msg.pose.pose.orientation.y:.1f}, z={goal_msg.pose.pose.orientation.z:.1f}, w={goal_msg.pose.pose.orientation.w:.1f}')
         self.goal = self.nav_to_pose_client.send_goal_async(goal_msg)
         self.goal.add_done_callback(self.navigate_response_callback)
 

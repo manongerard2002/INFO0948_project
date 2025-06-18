@@ -120,8 +120,8 @@ controller_server:
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.025
-      yaw_goal_tolerance: 0.025
+      xy_goal_tolerance: 0.25
+      yaw_goal_tolerance: 0.25
 
     # DWB parameters
     FollowPath:
@@ -186,7 +186,7 @@ local_costmap:
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.1 # 0.25 avant
+        inflation_radius: 0.15 # 0.25 avant
         cost_scaling_factor: 50.0
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -280,7 +280,7 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0
-        inflation_radius: 0.1 #0.25 avant
+        inflation_radius: 0.15 #0.25 avant
       always_send_full_costmap: True
   global_costmap_client:
     ros__parameters:
