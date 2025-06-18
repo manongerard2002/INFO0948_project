@@ -15,9 +15,10 @@ from ros2_goal_interfaces.srv import GoalStamped
 
 DEFAULT_PATH_LENGTH = 4
 
-# a comparer: les args de compute intermediate path
-# wait 3 secondes a tester
-# gestion des erreurs/canceled/... a faire
+# TODO: a comparer: les args de compute intermediate path
+# TODO: wait 3 secondes a faire
+# TODO: gestion des erreurs/canceled/... a faire
+# TODO: TSP
 
 class FollowPath(Node):
 
@@ -76,14 +77,14 @@ class FollowPath(Node):
                 'map',
                 'base_link', # a voir lequel mettre
                 rclpy.time.Time())
-            robot_x = int((transform.transform.translation.x - self.x) // self.resolution)
-            robot_y = int((transform.transform.translation.y - self.y) // self.resolution)
+            robot_x, robot_y = utils.pos_real_to_matrix((transform.transform.translation.x, transform.transform.translation.y), self.x, self.y, self.resolution)
         except TransformException as ex:
             self.get_logger().info(f'Could not transform to get the robot position: {ex}')
             self.map_requested = True
             self.goal_requested = True
             return
 
+        #TO DO: envoyer vrai pos du robot
         self.goal_provider_request.robot_x = robot_x
         self.goal_provider_request.robot_y = robot_y
         self.goal_provider_request.previous_goal_reached = self.previous_goal_reached
@@ -105,7 +106,7 @@ class FollowPath(Node):
         else:
             if self.result.state == utils.State.EXPLO.value or self.result.state == utils.State.ARUCO.value:
                 # SPIN: voir si c'est a faire aussi aux pts intermediaires ?
-                # et si ca se fait ici ou apres le goal (choix d'ordre d'apels imbriqués des callbacks)
+                # et si ca se fait ici ou apres le goal
                 twist = Twist()
                 twist.linear.x = 0.0
                 twist.angular.z = self.angular_speed
@@ -236,6 +237,7 @@ class FollowPath(Node):
         self.map_requested = True
 
         if self.result.state == utils.State.DELIVERY.value and self.previous_goal_reached:
+            # ici mettre un vrai wait ction client
             # wait 3secondes
             start_time = self.get_clock().now().seconds_nanoseconds()[0]
             while rclpy.ok():

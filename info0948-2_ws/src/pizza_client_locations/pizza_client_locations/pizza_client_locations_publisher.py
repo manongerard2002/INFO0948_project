@@ -25,6 +25,8 @@ from nav_msgs.msg import OccupancyGrid
 NB_CLIENTS = 10
 DEFAULT_X = 1000.0
 
+# TODO: faire moyenne des pos
+
 def create_transformation_matrix(translation, rotation):
     tx, ty, tz = translation
     matrix = np.zeros((4, 4), dtype=np.float64)

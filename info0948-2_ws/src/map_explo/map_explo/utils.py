@@ -42,7 +42,7 @@ def get_borders(map_o, resolution, robot_pos):
     ground = scipy.ndimage.binary_dilation(ground, kernel)
     wall = (map >= GROUND_THRESH)
 
-    wall = map_conv = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
+    wall = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
     wall = (wall > NB_WALL_NEIGHBOUR + 1)
 
     dilation_size = int(ROBOT_WIDTH // resolution) + 1
@@ -335,3 +335,9 @@ def graph_to_spanning_tree_bfs(graph, start):
                 spanning_tree[neighbor].append(current)
 
     return spanning_tree
+
+def pos_matrix_to_real(pos, originx, originy, resolution):
+    return float(pos[0]) * resolution + originx, float(pos[1]) * resolution + originy
+
+def pos_real_to_matrix(pos, originx, originy, resolution):
+    return int((float(pos[0])-originx) / resolution), int((float(pos[1])-originy) / resolution)

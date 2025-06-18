@@ -56,7 +56,7 @@ class MapDiscover(Node):
 
         self.step = 1
 
-        c
+        
     def update_map_callback(self, msg: OccupancyGrid):
         if not self.map_available:
             return

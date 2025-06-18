@@ -18,10 +18,10 @@ from ros2_goal_interfaces.srv import GoalStamped
 
 DEFAULT_X = 1000.0
 
-# A tester: ajouter une gestion d'un nouveau aruco détecté lors d'une livraison: recalcul de l'ordre de la livraison pour ceux pas encore livré SI il s'agit d'un arucos qu'on devait livré, sinon osef
-# AJOUTER TRUC D'ADRIEN: need to find real order of delivery
-
-# verifier la logique en cas de FAIL
+# TODO: A tester: ajouter une gestion d'un nouveau aruco détecté lors d'une livraison: recalcul de l'ordre de la livraison pour ceux pas encore livré SI il s'agit d'un arucos qu'on devait livré, sinon osef
+# TODO: AJOUTER TRUC D'ADRIEN: need to find real order of delivery
+# TODO: gestion delivery id manquant
+# TODO: verifier la logique en cas de FAIL
 
 class GoalProvider(Node):
 
@@ -45,12 +45,13 @@ class GoalProvider(Node):
         self.all_arucos_detected = False
         self.aruco_path = None
 
-        self.delivery_ids = None
-        self.pizza_client_locations = None
-        self.delivery_locations = []
-        self.find_delivery_order = True
-        self.not_delivered_ids = []
+        self.requested_delivery_ids = None
+        self.detected_delivery_locations = None # endroit de delivery (position et rotation de livraison)
+        self.should_compute_delivery_location = True
+        
+        self.delivery_locations_order = None # position des aruco à aller visiter 
         self.delivered_ids = []
+        
 
     # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques
     def update_map_callback(self, msg: OccupancyGrid):
@@ -69,17 +70,22 @@ class GoalProvider(Node):
             return response
 
         if self.state == utils.State.DELIVERY:
+            self.get_delivery_goal(request, response)
+            
+            """
+            if self.delivery_locations_order is None:
+                response.state = self.state.value
+                self.get_delivery_goal(request, response)
             if request.previous_goal_reached:
-                id, _ = self.delivery_locations.pop(0)
+                id, _ = self.delivery_locations_order.pop(0)
                 self.delivered_ids.append(id)
                 self.not_delivered_ids.remove(id)
-            if len(self.delivery_locations) != 0:
+            elif len(self.delivery_locations_order) == 0:
                 self.get_logger().info("End of delivery :) ")
                 # renvoyer fail
                 response.state = utils.State.FAIL.value
-            else:
-                response.state = self.state.value
-                self.get_delivery_goal(request, response)
+            """
+            
             return response
 
         borders = utils.get_borders(self.map, self.resolution, (request.robot_x, request.robot_y))
@@ -93,12 +99,13 @@ class GoalProvider(Node):
             self.get_explo_goal(request, response, borders, pois)
         else:
             self.get_logger().info(f"No more POIs {self.step}")
-            #plt.imshow(self.map)
-            #plt.savefig(f"output/map_{self.step}.jpeg", )
+            plt.imshow(self.map)
+            plt.savefig(f"output/map_{self.step}.jpeg", )
             np.save(f"output/map_{self.step}.npy", self.map)
+            self.step += 1
 
             self.get_logger().info(f"self.aruco_path= {self.aruco_path}")
-            if self.aruco_path is not None or self.aruco_path != [] and request.previous_goal_reached:
+            if self.aruco_path is not None and self.aruco_path != [] and request.previous_goal_reached:
                 self.aruco_path.pop(0)
     
             if self.all_arucos_detected or self.aruco_path == []:
@@ -124,7 +131,7 @@ class GoalProvider(Node):
         self.get_logger().info(f'The poi selected is {closest_poi}')
 
         np.save(f"output/map_{self.step}.npy", self.map)
-        """ _, axs = plt.subplots(1, 2, figsize=(12, 6))
+        _, axs = plt.subplots(1, 2, figsize=(12, 6))
         axs[0].imshow(self.map)
         axs[0].scatter(robot_x, robot_y, color='blue', s=20)
         for i, poi in enumerate(pois):
@@ -140,9 +147,11 @@ class GoalProvider(Node):
             axs[1].text(poi[0]+1, poi[1]+1, f"{i} ({poi[0]}, {poi[1]}) {distances[i]:.0f}", color='white', fontsize=8)
         axs[1].set_title("Borders and POIs")
         plt.savefig(f"output/map_et_borders_poi_{self.step}.jpeg")
-        plt.close('all') """
+        plt.close('all')
+        
+        self.step += 1
 
-        response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', closest_poi[0] * self.resolution + self.x, closest_poi[1] * self.resolution + self.y, 0.0)
+        response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', *utils.pos_matrix_to_real(closest_poi, self.x, self.y, self.resolution), 0.0)
 
         return response
 
@@ -170,15 +179,15 @@ class GoalProvider(Node):
 
         # verifier ce if, je crois qu'il est useless
         if len(self.aruco_path) != 0:
-            response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', float(self.aruco_path[0][0]) * self.resolution + self.x, float(self.aruco_path[0][1]) * self.resolution + self.y, 0.0)
+            response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', *utils.pos_matrix_to_real(self.aruco_path[0], self.x, self.y, self.resolution), 0.0)
         else:
             response.state = utils.State.FAIL.value
             self.get_logger().info("Fail request: aruco path empty")
 
         return response
 
-    def update_delivery_locations(self):
-            """ plt.imshow(self.map)
+    def update_delivery_locations(self, robot_pos):
+            plt.imshow(self.map)
             for i, pose in enumerate(self.pizza_client_locations):
                 if i != 0 and i != 5:
                     continue
@@ -186,48 +195,78 @@ class GoalProvider(Node):
                 plt.scatter(*loc, color='green')
                 plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]}, {loc[1]})", color='white', fontsize=8)
             plt.savefig(f"output/delivery.jpeg")
-            plt.close('all') """
-
-            # TO DO: need to find real order of delivery
-            # Deliver to the clients identified
-            if self.pizza_client_locations is None:
-                self.delivery_locations = []
-            else:
-                self.delivery_locations = [(i, self.pizza_client_locations[i]) for i in self.not_delivered_ids if self.pizza_client_locations[i].position.x != DEFAULT_X]
-    
+            plt.close('all')
+            
+            if self.requested_delivery_ids is None or self.detected_delivery_locations is None:
+                return
+                
+            target_delivery_ids = [aruco_id for aruco_id in self.requested_delivery_ids 
+                                        if aruco_id not in self.delivered_ids
+                                        and self.detected_delivery_locations[aruco_id].position.x != DEFAULT_X]
+            
+            target_delivery_real_location = [(self.detected_delivery_locations[aruco_id].position.y,
+                                              self.detected_delivery_locations[aruco_id].position.x) 
+                                              for aruco_id in target_delivery_ids]
+            
+            target_delivery_location = [robot_pos] + [utils.pos_real_to_matrix(pos, self.x, self.y, self.resolution) for pos in target_delivery_real_location]
+            
+            graph, _, _, _ = utils.get_graph_from_aruco(self.map < 50, np.array(target_delivery_location))
+            spanning_tree = utils.graph_to_spanning_tree_bfs(graph, 0)
+            path = utils.find_path(0, spanning_tree)
+            
+            self.delivery_locations_order = []
+            for idx in path[1:]:
+                target_id = target_delivery_ids[idx-1]
+                self.delivery_locations_order.append((target_id, self.detected_delivery_locations[target_id]))
+                
     def get_delivery_goal(self, request, response):
+        if request.previous_goal_reached and self.delivery_locations_order is not None:
+            id, _ = self.delivery_locations_order.pop(0)
+            self.delivered_ids.append(id)
+        
         print("get_delivery_goal")
-        if self.find_delivery_order:
+        if self.delivery_locations_order is None or self.should_compute_delivery_location is True:
             self.get_logger().info("Start delivery !")
-            self.update_delivery_locations()
-            self.find_delivery_order = False
+            
+            robot_pos = (request.robot_y, request.robot_x)
+            self.update_delivery_locations(robot_pos)
 
-        if len(self.delivery_locations) != 0:
+        if self.delivery_locations_order is not None and len(self.delivery_locations_order) != 0:
             response.pose = PoseStamped()
             response.pose.header.frame_id = 'map'
             response.pose.header.stamp = self.get_clock().now().to_msg()
-            response.pose = self.delivery_locations[0][1]
+            response.pose = self.delivery_locations_order[0][1]    
+        else:
+            # renvoyer fail
+            self.get_logger().info("End of delivery :) ")
+            response.state = utils.State.FAIL.value
 
         return response
 
     def delivery_locations_callback(self, msg):
-        if self.delivery_ids is None:
-            self.delivery_ids = msg.data
+        if self.requested_delivery_ids is None:
+            self.requested_delivery_ids = msg.data
             self.not_delivered_ids = msg.data
-            self.get_logger().info(f'Delivery required for clients: {self.delivery_ids}')
+            self.get_logger().info(f'Delivery required for clients: {self.requested_delivery_ids}')
 
     def location_callback(self, msg):
-        if not self.all_arucos_detected:
-            if all(pose.position.x != DEFAULT_X for pose in msg.poses):
-                self.get_logger().info(f'All arucos detected!')
-                self.all_arucos_detected = True
-            old_locations = self.pizza_client_locations
-            self.pizza_client_locations = msg.poses
+        if self.all_arucos_detected:
+            return
+            
+        if all(pose.position.x != DEFAULT_X for pose in msg.poses):
+            self.get_logger().info(f'All arucos detected!')
+            self.all_arucos_detected = True
+            
+        old_locations = self.detected_delivery_locations
+        self.detected_delivery_locations = msg.poses
 
-            for id, (new_pose, old_pose) in enumerate(zip(old_locations, self.pizza_client_locations)):
-                if id in self.not_delivered_ids and old_pose.position.x == DEFAULT_X and new_pose.position.x != DEFAULT_X:
-                    self.update_delivery_locations()
-                    break
+        if old_locations is None:
+            return
+
+        for id, (new_pose, old_pose) in enumerate(zip(old_locations, self.detected_delivery_locations)):
+            if old_pose.position.x == DEFAULT_X and new_pose.position.x != DEFAULT_X and id in self.requested_delivery_ids:
+                self.should_compute_delivery_location = True
+                return
 
 def main():
     rclpy.init()
