@@ -19,7 +19,6 @@ from ros2_goal_interfaces.srv import GoalStamped
 DEFAULT_X = 1000.0
 
 # TODO: DEBUG DECOUVERTE ARUCO
-# TODO: verifier la logique en cas de FAIL
 
 class GoalProvider(Node):
 
@@ -53,6 +52,7 @@ class GoalProvider(Node):
 
     # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques
     def update_map_callback(self, msg: OccupancyGrid):
+        self.get_logger().info(f'Updating map in goal provider')
         # Retrieve map information
         self.resolution = msg.info.resolution
         self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
@@ -64,27 +64,12 @@ class GoalProvider(Node):
 
         if self.map is None:
             self.get_logger().warning("Map not received yet, cannot provide goal.")
-            response.state = utils.State.FAIL.value  # ?
+            response.state = utils.State.FAIL.value
             return response
         self.get_logger().info(f'real robot pos = {utils.pos_real_to_matrix((request.robot_x, request.robot_y), self.x, self.y, self.resolution)}')
 
         if self.state == utils.State.DELIVERY:
-            self.get_delivery_goal(request, response)
-            
-            """
-            if self.delivery_locations_order is None:
-                response.state = self.state.value
-                self.get_delivery_goal(request, response)
-            if request.previous_goal_reached:
-                id, _ = self.delivery_locations_order.pop(0)
-                self.delivered_ids.append(id)
-                self.not_delivered_ids.remove(id)
-            elif len(self.delivery_locations_order) == 0:
-                self.get_logger().info("End of delivery :) ")
-                # renvoyer fail
-                response.state = utils.State.FAIL.value
-            """
-            
+            self.get_delivery_goal(request, response) 
             return response
 
         robot_x, robot_y = utils.pos_real_to_matrix((request.robot_x, request.robot_y), self.x, self.y, self.resolution)
@@ -222,11 +207,17 @@ class GoalProvider(Node):
             return
 
         self.should_compute_delivery_location = False
-        plt.imshow(self.map)
+        
+        map = np.copy(self.map)
+        x = self.x
+        y = self.y
+        res = self.resolution
+
+        plt.imshow(map)
         for i, pose in enumerate(self.detected_delivery_locations):
             if pose.position.x == DEFAULT_X:
                 continue
-            loc = ((pose.position.x - self.x) // self.resolution, (pose.position.y - self.y) // self.resolution)
+            loc = ((pose.position.x - x) // res, (pose.position.y - y) // res)
             plt.scatter(*loc, color='green')
             plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]:.1f}, {loc[1]:.1f})", color='white', fontsize=8)
         plt.savefig(f"output/delivery.jpeg")
@@ -240,14 +231,29 @@ class GoalProvider(Node):
         target_delivery_real_location = [robot_pos] + [(self.detected_delivery_locations[aruco_id].position.y,
                                             self.detected_delivery_locations[aruco_id].position.x) 
                                             for aruco_id in target_delivery_ids]
-        
-        target_delivery_location = [utils.pos_real_to_matrix(pos, self.x, self.y, self.resolution) for pos in target_delivery_real_location]
+        self.get_logger().info(f"target_delivery_real_location={target_delivery_real_location}")
+
+        target_delivery_location = [utils.pos_real_to_matrix(pos, x, y, res) for pos in target_delivery_real_location]
         self.get_logger().info(f"target_delivery_location={target_delivery_location}")
-        
-        graph, _, _, _ = utils.get_graph_from_aruco(self.map < 50, np.array(target_delivery_location))
+
+        graph, nodes, _, _ = utils.get_graph_from_aruco(map < 50, np.array(target_delivery_location))
         spanning_tree = utils.graph_to_spanning_tree_bfs(graph, 0)
         path = utils.find_path(0, spanning_tree)
-        
+        self.get_logger().info(f"path={path}")
+
+        fig, ax = plt.subplots(figsize=(6,6))
+        ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), nodes, [nodes[0]], ax)
+        for i in range(len(path) - 1):
+            idx1, idx2 = path[i], path[i+1]
+            p1, p2 = nodes[idx1], nodes[idx2]
+            
+            dx, dy = p2 - p1
+            ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+        plt.axis('off')
+        plt.tight_layout()
+        plt.savefig(f"output/graph_delivery_{self.step}.jpeg", dpi=200, bbox_inches='tight')
+        plt.close('all')
+
         self.delivery_locations_order = []
         for idx in path[1:]:
             target_id = target_delivery_ids[idx-1]
@@ -261,9 +267,10 @@ class GoalProvider(Node):
         self.get_logger().info("get_delivery_goal")
         if self.delivery_locations_order is None or self.should_compute_delivery_location is True:
             self.get_logger().info("Start delivery or recomputing delivery!")
-            
+
             robot_pos = (request.robot_y, request.robot_x)
             self.update_delivery_locations(robot_pos)
+            self.get_logger().info(f"self.delivery_locations_order={self.delivery_locations_order}")
 
         if self.delivery_locations_order is not None and len(self.delivery_locations_order) != 0:
             self.get_logger().info(f"going to delivery client {self.delivery_locations_order[0][0]}")

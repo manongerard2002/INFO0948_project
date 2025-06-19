@@ -7,7 +7,9 @@ from enum import Enum
 import numpy as np
 import scipy
 
-ROBOT_WIDTH = 0.3
+import matplotlib.pyplot as plt
+
+ROBOT_WIDTH = 0.25
 GROUND_THRESH = 50
 NB_WALL_NEIGHBOUR = 2
 
@@ -41,8 +43,8 @@ def map_filter(map, resolution, extend_label = True):
     ground = scipy.ndimage.binary_dilation(ground, kernel)
     wall = (map >= GROUND_THRESH)
     
-    wall = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
-    wall = (wall & (wall > NB_WALL_NEIGHBOUR + 1))
+    wall_conv = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
+    wall = (wall & (wall_conv > NB_WALL_NEIGHBOUR + 1))
     
     dilation_size = int(ROBOT_WIDTH // resolution) + 1
     dilation = scipy.ndimage.binary_dilation(wall, np.full((dilation_size, dilation_size), 1))
@@ -58,15 +60,15 @@ def map_filter(map, resolution, extend_label = True):
         mask[labeled_map == i] = True
         mask = scipy.ndimage.binary_dilation(mask, np.full((dilation_size, dilation_size), 1))
         dilated_map[mask] = i
-    
+
     return labeled_map, dilated_map, dilation, dilation_size, kernel
 
 def get_filtered_map(map_o, resolution, origin):
     map = np.copy(map_o)
     labeled_map, dilated_map, _, dilation_size, _ = map_filter(map, resolution)
-    
+
     return labeled_map == dilated_map[origin[1], origin[0]]
-    
+
 
 def get_borders(map_o, resolution, robot_pos):
     map = np.copy(map_o)
@@ -75,7 +77,7 @@ def get_borders(map_o, resolution, robot_pos):
     map[:,:] = 0
     map[labeled_map == dilated_labels[robot_pos[1], robot_pos[0]]] = 1
     map[dilation] = -10
-    
+
     undetermined = (map == 0)
     undetermined = scipy.ndimage.binary_dilation(undetermined, np.full((dilation_size, dilation_size), 1))
     map[undetermined & ~dilation] = 0
@@ -87,29 +89,20 @@ def get_borders(map_o, resolution, robot_pos):
 def get_pois(frontier):
     kernel = np.full((3,3), 1)
     labeled_border, nb_comp = scipy.ndimage.label(frontier, kernel)
-    
+
     mesh_grid = np.mgrid[0:frontier.shape[0], 0:frontier.shape[1]]
-    
+
     poi = []
     for i in range(nb_comp):
         a = (labeled_border == (i+1))
-        
+
         if np.sum(a) < 6:
             continue
-        
+
         center = (a * mesh_grid).sum(1).sum(1)/a.sum()
         poi.append((center[1], center[0]))
 
     return poi
-
-""" def compute_path_length(path):
-    length = 0.0
-    poses = path.poses
-    for i in range(1, len(poses)):
-        dx = poses[i].pose.position.x - poses[i - 1].pose.position.x
-        dy = poses[i].pose.position.y - poses[i - 1].pose.position.y
-        length += math.hypot(dx, dy)
-    return length """
 
 def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt=True):
     target_poses = []
@@ -125,7 +118,8 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
         dy = poses[i].pose.position.y - poses[i - 1].pose.position.y
         length += math.hypot(dx, dy)
 
-        map_value =  map[int((poses[i].pose.position.y - y) // resolution), int((poses[i].pose.position.x - x) // resolution)]
+        map_x, map_y = pos_real_to_matrix((poses[i].pose.position.x, poses[i].pose.position.y), x, y, resolution)
+        map_value =  map[map_y, map_x]
         if wall_cdt and (map_value >= GROUND_THRESH or map_value == -1):
             if target_poses == []:
                 print("-------------")
@@ -214,11 +208,9 @@ def get_graph_from_point(skeleton, corners):
                     graph_edges.append((color, graph_node_count))
                     graph_edges.append((color2, graph_node_count))
                     graph_node_count += 1
-                    #print(color, color2, graph_node_count)
                     
                 elif color < color2:
                     graph_edges.append((color, color2))
-                    #print(color, color2)
                     
     graph = {node: [] for node in list(range(graph_node_count))}
     for u, v in graph_edges:
@@ -360,8 +352,9 @@ def plot_skeleton_with_points(maze, skeleton, dead_ends = None, junctions = None
     # Plot key points
     if dead_ends is None:
         return ax
-    for y, x in dead_ends:
+    for x, y in dead_ends:
         ax.plot(x, y, 'ro', label='Dead End' if 'Dead End' not in ax.get_legend_handles_labels()[1] else "")
+        plt.text(x+1, y+1, f"({x:.1f}, {y:.1f})", color='green', fontsize=8)
     
     if junctions is None:
         return ax

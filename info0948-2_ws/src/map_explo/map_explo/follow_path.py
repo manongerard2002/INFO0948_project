@@ -16,10 +16,6 @@ from ros2_goal_interfaces.srv import GoalStamped
 
 DEFAULT_PATH_LENGTH = 3
 
-# TODO: a comparer: les args de compute intermediate path
-# TODO: gestion des erreurs/canceled/... a faire
-# TODO: TSP
-
 class FollowPath(Node):
 
     def __init__(self):
@@ -40,7 +36,7 @@ class FollowPath(Node):
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
 
-        self.previous_goal_reached = False # a verifier dans le code
+        self.previous_goal_reached = False
         self.result = None
 
         self.map_requested = True
@@ -75,7 +71,7 @@ class FollowPath(Node):
         try:
             transform = self.tf_buffer.lookup_transform(
                 'map',
-                'base_link', # a voir lequel mettre
+                'base_link',
                 rclpy.time.Time())
             robot_x, robot_y = transform.transform.translation.x, transform.transform.translation.y
         except TransformException as ex:
@@ -84,7 +80,6 @@ class FollowPath(Node):
             self.goal_requested = True
             return
 
-        #TO DO: envoyer vrai pos du robot
         self.goal_provider_request.robot_x = robot_x
         self.goal_provider_request.robot_y = robot_y
         self.goal_provider_request.previous_goal_reached = self.previous_goal_reached
@@ -117,7 +112,7 @@ class FollowPath(Node):
         
     def path_response_callback(self, future):
         path_handle = future.result()
-        #TO DO: deal with this
+
         if not path_handle.accepted:
             self.get_logger().info('Path rejected :(')
             self.goal_requested = True
@@ -126,7 +121,7 @@ class FollowPath(Node):
 
         self._get_result_future = path_handle.get_result_async()
         self._get_result_future.add_done_callback(self.path_result_callback)
-        
+
     def path_result_callback(self, future):
         path = future.result().result
         status = future.result().status
@@ -139,24 +134,14 @@ class FollowPath(Node):
             return
 
         self.get_logger().info('Path creation successful.')
-        """ if status == GoalStatus.STATUS_SUCCEEDED:
-            self.get_logger().info('Path creation successful.')
-        elif status == GoalStatus.STATUS_ABORTED:
-            self.get_logger().warn('Path was aborted.')
-            self.previous_goal_reached = False
-        elif status == GoalStatus.STATUS_CANCELED:
-            self.get_logger().warn('Path was canceled.')
-            self.previous_goal_reached = False
-        else:
-            self.get_logger().warn(f'Unexpected result status: {status}')
-            self.previous_goal_reached = False """
+        self.map_requested = False
 
         goal_msg = NavigateToPose.Goal()
         goal_msg.pose = self.result.pose
         if path is not None:
             path = path.path
             path_points = utils.compute_intermediate_path(self.map, self.x, self.y, self.resolution, path, self.path_length)
-            
+
             if path_points is not None:
                 self.get_logger().info(f'path_points : {path_points}')
                 goal_msg.pose.pose.position.x = path_points[0].pose.position.x
@@ -194,30 +179,11 @@ class FollowPath(Node):
         if status != GoalStatus.STATUS_SUCCEEDED:
             self.get_logger().warn(f'Goal not reached: {status}')
             self.previous_goal_reached = False
-            if self.path_length > 0.5:
+            if self.path_length > 0.3:
                 self.path_length /= 2
             self.goal_requested = True
             return
 
-        """ if status == GoalStatus.STATUS_SUCCEEDED:
-            self.get_logger().info('Goal reached successfully.')
-            if self.path_length != DEFAULT_PATH_LENGTH:
-                self.path_length = DEFAULT_PATH_LENGTH
-        elif status == GoalStatus.STATUS_ABORTED:
-            self.get_logger().error('Goal aborted. Path planning or control failed.')
-            self.previous_goal_reached = False
-            if self.path_length > 0.5:
-                self.path_length /= 2
-        elif status == GoalStatus.STATUS_CANCELED:
-            self.get_logger().warn('Goal was canceled.')
-            self.previous_goal_reached = False
-            if self.path_length > 0.5:
-                self.path_length /= 2
-        else:
-            self.get_logger().warn(f'Unexpected result status: {status}')
-            self.previous_goal_reached = False
-            if self.path_length > 0.5:
-                self.path_length /= 2 """
         self.get_logger().info('Goal reached successfully.')
         self.path_length = DEFAULT_PATH_LENGTH
 
@@ -239,7 +205,6 @@ class FollowPath(Node):
                 if now - start_time >= duration:
                     break
                 self.spin_publisher.publish(twist)
-                #time.sleep(0.1)
 
             twist.angular.z = 0.0
             self.spin_publisher.publish(twist)
@@ -253,14 +218,14 @@ class FollowPath(Node):
             self.send_goal_future.add_done_callback(self.wait_callback)
         else:
             self.goal_requested = True
-        
+
     def wait_callback(self, future):
         goal_handle = future.result()
         if not goal_handle.accepted:
             self.get_logger().error('Wait was rejected')
             self.goal_requested = True
             return
-        
+
         # Get notified when the goal is done
         self._get_result_future = goal_handle.get_result_async()
         self._get_result_future.add_done_callback(self.wait_result_callback)

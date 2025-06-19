@@ -15,7 +15,7 @@ class PizzaClientPublisher(Node):
         # Read the aruco IDs to visit from yaml file
         self.msg = Int32MultiArray()
         
-        with open('/home/laptop03/group10/info0948-introduction-to-intelligent-robotics/info0948-2_ws/src/exam_info0948/exam_info0948/pizza_clients.yaml', 'r') as file:
+        with open('/home/laptop01/group10/info0948-introduction-to-intelligent-robotics/info0948-2_ws/src/exam_info0948/exam_info0948/pizza_clients.yaml', 'r') as file:
             self.msg.data = yaml.safe_load(file)['IDs']
             self.msg.layout.data_offset = 0
             self.msg.layout.dim = [MultiArrayDimension()]
