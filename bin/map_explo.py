@@ -207,7 +207,7 @@ class MapDiscover(Node):
 
             robot_x = int((transform.transform.translation.x - self.x) // self.resolution)
             robot_y = int((transform.transform.translation.y - self.y) // self.resolution)
-            self.get_logger().info(f'robot position: {robot_x}, {robot_y}')
+            self.get_logger().info(f'robot position: {robot_x:.1f}, {robot_y:.1f}')
         except TransformException as ex:
             self.get_logger().info(f'Could not transform to get the robot position: {ex}')
             self.map_available = True

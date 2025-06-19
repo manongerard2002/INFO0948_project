@@ -18,9 +18,7 @@ from ros2_goal_interfaces.srv import GoalStamped
 
 DEFAULT_X = 1000.0
 
-# TODO: A tester: ajouter une gestion d'un nouveau aruco détecté lors d'une livraison: recalcul de l'ordre de la livraison pour ceux pas encore livré SI il s'agit d'un arucos qu'on devait livré, sinon osef
-# TODO: AJOUTER TRUC D'ADRIEN: need to find real order of delivery
-# TODO: gestion delivery id manquant
+# TODO: DEBUG DECOUVERTE ARUCO
 # TODO: verifier la logique en cas de FAIL
 
 class GoalProvider(Node):
@@ -51,7 +49,7 @@ class GoalProvider(Node):
         
         self.delivery_locations_order = None # position des aruco à aller visiter 
         self.delivered_ids = []
-        
+
 
     # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques
     def update_map_callback(self, msg: OccupancyGrid):
@@ -237,12 +235,14 @@ class GoalProvider(Node):
         target_delivery_ids = [aruco_id for aruco_id in self.requested_delivery_ids 
                                     if aruco_id not in self.delivered_ids
                                     and self.detected_delivery_locations[aruco_id].position.x != DEFAULT_X]
+        self.get_logger().info(f"target_delivery_ids={target_delivery_ids}")
         
         target_delivery_real_location = [robot_pos] + [(self.detected_delivery_locations[aruco_id].position.y,
                                             self.detected_delivery_locations[aruco_id].position.x) 
                                             for aruco_id in target_delivery_ids]
         
         target_delivery_location = [utils.pos_real_to_matrix(pos, self.x, self.y, self.resolution) for pos in target_delivery_real_location]
+        self.get_logger().info(f"target_delivery_location={target_delivery_location}")
         
         graph, _, _, _ = utils.get_graph_from_aruco(self.map < 50, np.array(target_delivery_location))
         spanning_tree = utils.graph_to_spanning_tree_bfs(graph, 0)
@@ -266,6 +266,7 @@ class GoalProvider(Node):
             self.update_delivery_locations(robot_pos)
 
         if self.delivery_locations_order is not None and len(self.delivery_locations_order) != 0:
+            self.get_logger().info(f"going to delivery client {self.delivery_locations_order[0][0]}")
             response.state = self.state.value
             response.pose = PoseStamped()
             response.pose.pose = self.delivery_locations_order[0][1]
@@ -296,7 +297,6 @@ class GoalProvider(Node):
             
         old_locations = self.detected_delivery_locations
         self.detected_delivery_locations = msg.poses
-        self.get_logger().info(f"self.detected_delivery_locations={self.detected_delivery_locations}")
 
         if old_locations is None:
             return

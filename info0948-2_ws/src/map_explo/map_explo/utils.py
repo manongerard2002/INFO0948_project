@@ -34,34 +34,50 @@ def create_PoseStamped(stamp, frame_id, x, y, z):
     
     return pose
 
-def get_borders(map_o, resolution, robot_pos):
-    map = np.copy(map_o)
+def map_filter(map, resolution, extend_label = True):
     kernel = np.full((3,3), 1)
-
+    
     ground = (0 <= map) & (map < GROUND_THRESH)
     ground = scipy.ndimage.binary_dilation(ground, kernel)
     wall = (map >= GROUND_THRESH)
-
+    
     wall = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
-    wall = (wall > NB_WALL_NEIGHBOUR + 1)
-
+    wall = (wall & (wall > NB_WALL_NEIGHBOUR + 1))
+    
     dilation_size = int(ROBOT_WIDTH // resolution) + 1
     dilation = scipy.ndimage.binary_dilation(wall, np.full((dilation_size, dilation_size), 1))
     
     labeled_map, _ = scipy.ndimage.label(ground & ~dilation, kernel)
-
+    
+    if extend_label is False:
+        return labeled_map, labeled_map, dilation, dilation_size, kernel
+    
+    dilated_map = np.copy(labeled_map)
     for i in range(1, labeled_map.max() + 1):
         mask = np.zeros_like(labeled_map)
         mask[labeled_map == i] = True
         mask = scipy.ndimage.binary_dilation(mask, np.full((dilation_size, dilation_size), 1))
-        labeled_map[mask] = i
+        dilated_map[mask] = i
+    
+    return labeled_map, dilated_map, dilation, dilation_size, kernel
+
+def get_filtered_map(map_o, resolution, origin):
+    map = np.copy(map_o)
+    labeled_map, dilated_map, _, dilation_size, _ = map_filter(map, resolution)
+    
+    return labeled_map == dilated_map[origin[1], origin[0]]
+    
+
+def get_borders(map_o, resolution, robot_pos):
+    map = np.copy(map_o)
+    labeled_map, dilated_labels, dilation, dilation_size, kernel = map_filter(map, resolution)
 
     map[:,:] = 0
-    map[labeled_map == labeled_map[robot_pos[1], robot_pos[0]]] = 1
+    map[labeled_map == dilated_labels[robot_pos[1], robot_pos[0]]] = 1
     map[dilation] = -10
     
     undetermined = (map == 0)
-    undetermined = scipy.ndimage.binary_dilation(undetermined, np.full((2*dilation_size, 2*dilation_size), 1))
+    undetermined = scipy.ndimage.binary_dilation(undetermined, np.full((dilation_size, dilation_size), 1))
     map[undetermined & ~dilation] = 0
 
     map_conv = scipy.signal.convolve2d(map, kernel)[1:-1,1:-1]
@@ -77,6 +93,10 @@ def get_pois(frontier):
     poi = []
     for i in range(nb_comp):
         a = (labeled_border == (i+1))
+        
+        if np.sum(a) < 6:
+            continue
+        
         center = (a * mesh_grid).sum(1).sum(1)/a.sum()
         poi.append((center[1], center[0]))
 
@@ -92,7 +112,6 @@ def get_pois(frontier):
     return length """
 
 def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt=True):
-    print(f"max_segment={max_segment}")
     target_poses = []
 
     length = 0.0
@@ -124,24 +143,6 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
         target_poses.append(poses[-1])
 
     return target_poses
-
-def get_filtered_map(map_o, resolution, origin):
-    map = np.copy(map_o)
-    kernel = np.full((3,3), 1)
-    
-    ground = (0 <= map) & (map < GROUND_THRESH)
-    ground = scipy.ndimage.binary_dilation(ground, kernel)
-    wall = (map >= GROUND_THRESH)
-    
-    wall_conv = scipy.signal.convolve2d(wall, kernel)[1:-1,1:-1]
-    wall = (wall & (wall_conv > NB_WALL_NEIGHBOUR + 1))
-    
-    dilation_size = int(ROBOT_WIDTH // resolution) + 1
-    dilation = scipy.ndimage.binary_dilation(wall, np.full((dilation_size, dilation_size), 1))
-    
-    labeled_map, _ = scipy.ndimage.label(ground & ~dilation, kernel)
-    
-    return labeled_map == labeled_map[origin[1], origin[0]]
 
 def find_skeleton_dead_end(skeleton):
     neighbors = scipy.ndimage.convolve(skeleton.astype(np.uint8), np.ones((3, 3)), mode='constant')
