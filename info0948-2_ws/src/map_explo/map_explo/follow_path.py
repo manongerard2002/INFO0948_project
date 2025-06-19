@@ -94,7 +94,6 @@ class FollowPath(Node):
 
         if self.result.state == utils.State.FAIL.value:
             self.get_logger().info('Received result with state FAIL')
-            # self.previous_goal_reached = False # a voir
             self.map_requested = True
             self.goal_requested = True
             return

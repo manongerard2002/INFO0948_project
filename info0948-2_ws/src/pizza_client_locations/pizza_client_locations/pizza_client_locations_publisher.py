@@ -24,7 +24,7 @@ from nav_msgs.msg import OccupancyGrid
 
 NB_CLIENTS = 10
 DEFAULT_X = 1000.0
-MIN_NB = 10
+MIN_ARUCO_NB = 3
 
 # TODO: faire moyenne des pos
 
@@ -70,12 +70,9 @@ class PizzaClientLocationsPublisher(Node):
         self.create_subscription(ArucoMarkers, "aruco_markers", self.aruco_marker_callback, 10)
         self.publisher = self.create_publisher(PoseArray, "pizza_client_locations", 10)
 
+        self.aruco_position = {}
         self.pizza_client_locations = PoseArray()
         self.pizza_client_locations.poses = [Pose(position=Point(x=DEFAULT_X, y=0.0, z=0.0)) for _ in range(NB_CLIENTS)]
-
-        # TO DEBUG
-        for i in [0,1,2,3,4,6,7,8]:
-            self.pizza_client_locations.poses[i].position.x = 0.0
 
         self.map_sub = self.create_subscription(OccupancyGrid, 'map', self.update_map_callback, 10)
         self.map = None
@@ -111,6 +108,10 @@ class PizzaClientLocationsPublisher(Node):
             if pose.position.x == DEFAULT_X:
                 continue
             self.get_logger().info(f'Client {i}: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
+        
+        for i, pos in self.aruco_position.items():
+            self.get_logger().info(f"{id}, {pos}")
+            self.get_logger().info(f"{id}, {pos['transform']}, {pos['count']}")
 
         # Create transformation matrix from camera_link to map
         # A = map
@@ -125,7 +126,7 @@ class PizzaClientLocationsPublisher(Node):
         BTC = create_transformation_matrix((0,0,0), (-0.5, 0.5, -0.5, 0.5))
 
         # Create transformation matrix from position of aruco_marker to delivery location (facing the aruco at 50cm): rotation -90° Z then 90° Y then -50cm X
-        # rotation pour etre dans le même systeme que base_footprint/base_link: mais faudra voir le "vrai" système du robot utilisé pour naviguer
+        # rotation pour etre dans le même systeme que base_link:
         # C = camera_link_optical
         # D = delivery location
         CTD = create_transformation_matrix([0, 0, 0], [0, 0, math.sqrt(2)/2, -math.sqrt(2)/2]) @ create_transformation_matrix([0, 0, 0], [0, math.sqrt(2)/2, 0, math.sqrt(2)/2]) @ create_transformation_matrix([-0.5, 0, 0], [0, 0, 0, 1])
@@ -137,69 +138,64 @@ class PizzaClientLocationsPublisher(Node):
                 self.get_logger().error(f'Detected marker {marker_id} which is out of range')
                 continue
 
-            if self.pizza_client_locations.poses[marker_id].position.x != DEFAULT_X:
-                self.get_logger().info(f'Pizza client locations found:')
-                self.get_logger().info(f'Already computed location of {marker_id} : Position: x={self.pizza_client_locations.poses[marker_id].position.x:.1f}, y={self.pizza_client_locations.poses[marker_id].position.y:.1f}, z={self.pizza_client_locations.poses[marker_id].position.z:.1f} - Orientation: x={self.pizza_client_locations.poses[marker_id].orientation.x:.1f}, y={self.pizza_client_locations.poses[marker_id].orientation.y:.1f}, z={self.pizza_client_locations.poses[marker_id].orientation.z:.1f}, w={self.pizza_client_locations.poses[marker_id].orientation.w:.1f}')
-                self.get_logger().info(f'New location found: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
+            self.get_logger().info(f'New location found: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
 
-                """ T1 = create_transformation_matrix(
-                    [self.pizza_client_locations.poses[marker_id].position.x, self.pizza_client_locations.poses[marker_id].position.y, self.pizza_client_locations.poses[marker_id].position.z],
-                    [self.pizza_client_locations.poses[marker_id].orientation.x, self.pizza_client_locations.poses[marker_id].orientation.y, self.pizza_client_locations.poses[marker_id].orientation.z, self.pizza_client_locations.poses[marker_id].orientation.w])
-                CP = create_transformation_matrix(
-                    [pose.position.x, pose.position.y, pose.position.z],
-                    [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
-                AP = ATB @ BTC @ CP
-                T_new = weighted_average_transforms_with_mean(T1, AP)
+            """ T1 = create_transformation_matrix(
+                [self.pizza_client_locations.poses[marker_id].position.x, self.pizza_client_locations.poses[marker_id].position.y, self.pizza_client_locations.poses[marker_id].position.z],
+                [self.pizza_client_locations.poses[marker_id].orientation.x, self.pizza_client_locations.poses[marker_id].orientation.y, self.pizza_client_locations.poses[marker_id].orientation.z, self.pizza_client_locations.poses[marker_id].orientation.w])
+            CP = create_transformation_matrix(
+                [pose.position.x, pose.position.y, pose.position.z],
+                [pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w])
+            AP = ATB @ BTC @ CP
+            T_new = weighted_average_transforms_with_mean(T1, AP, 0.5, 0.5)
 
-                quat = quaternion_from_matrix(T_new)
-                self.get_logger().info(f'Mean would have been: Position: x={T_new[0, 3]:.1f}, y={T_new[1, 3]:.1f}, z={T_new[2, 3]:.1f} - Orientation: x={quat[0]:.1f}, y={quat[1]:.1f}, z={quat[2]:.1f}, w={quat[3]:.1f}')
+            quat = quaternion_from_matrix(T_new)
+            self.get_logger().info(f'Mean would have been: Position: x={T_new[0, 3]:.1f}, y={T_new[1, 3]:.1f}, z={T_new[2, 3]:.1f} - Orientation: x={quat[0]:.1f}, y={quat[1]:.1f}, z={quat[2]:.1f}, w={quat[3]:.1f}')
 
-                t = TransformStamped()
-                t.header.stamp = self.get_clock().now().to_msg()
-                t.header.frame_id = 'map'
-                t.child_frame_id = f'aruco_poses_{marker_id}_1'
-                print(f"x={self.pizza_client_locations.poses[marker_id].position.x} {T1[0,3]}   y={self.pizza_client_locations.poses[marker_id].position.y} {T1[1,3]}  z={self.pizza_client_locations.poses[marker_id].position.z} {T1[2,3]}")
-                t.transform.translation.x = self.pizza_client_locations.poses[marker_id].position.x
-                t.transform.translation.y = self.pizza_client_locations.poses[marker_id].position.y
-                t.transform.translation.z = self.pizza_client_locations.poses[marker_id].position.z
-                quat = quaternion_from_matrix(T1)
-                print(f"x={self.pizza_client_locations.poses[marker_id].orientation.x} {quat[0]}, z={self.pizza_client_locations.poses[marker_id].orientation.z} {quat[3]}")
-                t.transform.rotation.x = self.pizza_client_locations.poses[marker_id].orientation.x
-                t.transform.rotation.y = self.pizza_client_locations.poses[marker_id].orientation.y
-                t.transform.rotation.z = self.pizza_client_locations.poses[marker_id].orientation.z
-                t.transform.rotation.w = self.pizza_client_locations.poses[marker_id].orientation.w
-                self.tf_static_broadcaster.sendTransform(t)
+            t = TransformStamped()
+            t.header.stamp = self.get_clock().now().to_msg()
+            t.header.frame_id = 'map'
+            t.child_frame_id = f'aruco_poses_{marker_id}_1'
+            print(f"x={self.pizza_client_locations.poses[marker_id].position.x} {T1[0,3]}   y={self.pizza_client_locations.poses[marker_id].position.y} {T1[1,3]}  z={self.pizza_client_locations.poses[marker_id].position.z} {T1[2,3]}")
+            t.transform.translation.x = self.pizza_client_locations.poses[marker_id].position.x
+            t.transform.translation.y = self.pizza_client_locations.poses[marker_id].position.y
+            t.transform.translation.z = self.pizza_client_locations.poses[marker_id].position.z
+            quat = quaternion_from_matrix(T1)
+            print(f"x={self.pizza_client_locations.poses[marker_id].orientation.x} {quat[0]}, y={self.pizza_client_locations.poses[marker_id].orientation.y} {quat[1]}, z={self.pizza_client_locations.poses[marker_id].orientation.z} {quat[2]}, w={self.pizza_client_locations.poses[marker_id].orientation.w} {quat[3]}")
+            t.transform.rotation.x = self.pizza_client_locations.poses[marker_id].orientation.x
+            t.transform.rotation.y = self.pizza_client_locations.poses[marker_id].orientation.y
+            t.transform.rotation.z = self.pizza_client_locations.poses[marker_id].orientation.z
+            t.transform.rotation.w = self.pizza_client_locations.poses[marker_id].orientation.w
+            self.tf_static_broadcaster.sendTransform(t)
 
-                t = TransformStamped()
-                t.header.stamp = self.get_clock().now().to_msg()
-                t.header.frame_id = 'map'
-                t.child_frame_id = f'aruco_poses_{marker_id}_2'
-                t.transform.translation.x = AP[0, 3]
-                t.transform.translation.y = AP[1, 3]
-                t.transform.translation.z = AP[2, 3]
-                quat = quaternion_from_matrix(AP)
-                t.transform.rotation.x = quat[0]
-                t.transform.rotation.y = quat[1]
-                t.transform.rotation.z = quat[2]
-                t.transform.rotation.w = quat[3]
-                self.tf_static_broadcaster.sendTransform(t)
-            
-                t = TransformStamped()
-                t.header.stamp = self.get_clock().now().to_msg()
-                t.header.frame_id = 'map'
-                t.child_frame_id = f'aruco_poses_{marker_id}_avg'
-                t.transform.translation.x = T_new[0, 3]
-                t.transform.translation.y = T_new[1, 3]
-                t.transform.translation.z = T_new[2, 3]
-                quat = quaternion_from_matrix(T_new)
-                t.transform.rotation.x = quat[0]
-                t.transform.rotation.y = quat[1]
-                t.transform.rotation.z = quat[2]
-                t.transform.rotation.w = quat[3]
-                self.tf_static_broadcaster.sendTransform(t) """
+            t = TransformStamped()
+            t.header.stamp = self.get_clock().now().to_msg()
+            t.header.frame_id = 'map'
+            t.child_frame_id = f'aruco_poses_{marker_id}_2'
+            t.transform.translation.x = AP[0, 3]
+            t.transform.translation.y = AP[1, 3]
+            t.transform.translation.z = AP[2, 3]
+            quat = quaternion_from_matrix(AP)
+            t.transform.rotation.x = quat[0]
+            t.transform.rotation.y = quat[1]
+            t.transform.rotation.z = quat[2]
+            t.transform.rotation.w = quat[3]
+            self.tf_static_broadcaster.sendTransform(t)
+        
+            t = TransformStamped()
+            t.header.stamp = self.get_clock().now().to_msg()
+            t.header.frame_id = 'map'
+            t.child_frame_id = f'aruco_poses_{marker_id}_avg'
+            t.transform.translation.x = T_new[0, 3]
+            t.transform.translation.y = T_new[1, 3]
+            t.transform.translation.z = T_new[2, 3]
+            quat = quaternion_from_matrix(T_new)
+            t.transform.rotation.x = quat[0]
+            t.transform.rotation.y = quat[1]
+            t.transform.rotation.z = quat[2]
+            t.transform.rotation.w = quat[3]
+            self.tf_static_broadcaster.sendTransform(t) """
 
-                continue
-            self.get_logger().info(f'Initially found: Position: x={pose.position.x:.1f}, y={pose.position.y:.1f}, z={pose.position.z:.1f} - Orientation: x={pose.orientation.x:.1f}, y={pose.orientation.y:.1f}, z={pose.orientation.z:.1f}, w={pose.orientation.w:.1f}')
             # Create transformation matrix for position of aruco_marker in camera_link_optical frame
             # C = camera_link_optical
             CP = create_transformation_matrix(
@@ -213,36 +209,67 @@ class PizzaClientLocationsPublisher(Node):
             # D = delivery location
             AP = ATB @ BTC @ CP
 
-            # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
+            if marker_id not in self.aruco_position:
+                self.aruco_position[marker_id] = {
+                    "transform": AP,
+                    "count": 1
+                }
+                T_new = AP
+            else:
+                data = self.aruco_position[marker_id]
+                T_new = weighted_average_transforms_with_mean(data["transform"], AP, 0.95, 0.05)
+                data["transform"] = T_new
+                data["count"] += 1
+
             t = TransformStamped()
             t.header.stamp = self.get_clock().now().to_msg()
             t.header.frame_id = 'map'
-            t.child_frame_id = f'aruco_poses_{marker_id}'
-            t.transform.translation.x = AP[0, 3]
-            t.transform.translation.y = AP[1, 3]
-            t.transform.translation.z = AP[2, 3]
-            quat = quaternion_from_matrix(AP)
+            t.child_frame_id = f'aruco_poses_{marker_id}_{self.aruco_position[marker_id]["count"]}'
+            t.transform.translation.x = T_new[0, 3]
+            t.transform.translation.y = T_new[1, 3]
+            t.transform.translation.z = T_new[2, 3]
+            quat = quaternion_from_matrix(T_new)
             t.transform.rotation.x = quat[0]
             t.transform.rotation.y = quat[1]
             t.transform.rotation.z = quat[2]
             t.transform.rotation.w = quat[3]
             self.tf_static_broadcaster.sendTransform(t)
 
-            self.get_logger().info(f'Location of actual acuro found: translation={AP[0, 3]:.1f}, {AP[1, 3]:.1f}, {AP[2, 3]:.1f} et rotation={quaternion_from_matrix(AP)}')
-            AP = AP @ CTD
+            self.get_logger().info(f'Location of actual acuro found: translation={T_new[0, 3]:.1f}, {T_new[1, 3]:.1f}, {T_new[2, 3]:.1f} et rotation={quaternion_from_matrix(T_new)}')
 
-            quat = quaternion_from_matrix(AP)
+            if self.aruco_position[marker_id]["count"] >= MIN_ARUCO_NB:
+                self.get_logger().info(f'At least 10 pizza client locations found for this id:')
 
-            location = Pose()
-            location.position.x = AP[0, 3]
-            location.position.y = AP[1, 3]
-            location.position.z = AP[2, 3] #should probably be 0 or the height of the frame of the robot required
-            location.orientation.x = quat[0]
-            location.orientation.y = quat[1]
-            location.orientation.z = quat[2]
-            location.orientation.w = quat[3]
-            self.get_logger().info(f'Location of aruco delivery found: Position: x={location.position.x:.1f}, y={location.position.y:.1f}, z={location.position.z:.1f} - Orientation: x={location.orientation.x:.1f}, y={location.orientation.y:.1f}, z={location.orientation.z:.1f}, w={location.orientation.w:.1f}')
-            self.pizza_client_locations.poses[marker_id] = location
+                # quoi broadcast: c'est censé etre static hors il y a plusieurs arucos => ca change
+                t = TransformStamped()
+                t.header.stamp = self.get_clock().now().to_msg()
+                t.header.frame_id = 'map'
+                t.child_frame_id = f'aruco_poses_{marker_id}'
+                t.transform.translation.x = T_new[0, 3]
+                t.transform.translation.y = T_new[1, 3]
+                t.transform.translation.z = T_new[2, 3]
+                quat = quaternion_from_matrix(T_new)
+                t.transform.rotation.x = quat[0]
+                t.transform.rotation.y = quat[1]
+                t.transform.rotation.z = quat[2]
+                t.transform.rotation.w = quat[3]
+                self.tf_static_broadcaster.sendTransform(t)
+
+                T_new = T_new @ CTD
+                if self.pizza_client_locations.poses[marker_id].position.x != DEFAULT_X:
+                    self.get_logger().info(f'Already computed location of {marker_id} : Position: x={self.pizza_client_locations.poses[marker_id].position.x:.1f}, y={self.pizza_client_locations.poses[marker_id].position.y:.1f}, z={self.pizza_client_locations.poses[marker_id].position.z:.1f} - Orientation: x={self.pizza_client_locations.poses[marker_id].orientation.x:.1f}, y={self.pizza_client_locations.poses[marker_id].orientation.y:.1f}, z={self.pizza_client_locations.poses[marker_id].orientation.z:.1f}, w={self.pizza_client_locations.poses[marker_id].orientation.w:.1f}')
+
+                location = Pose()
+                location.position.x = T_new[0, 3]
+                location.position.y = T_new[1, 3]
+                location.position.z = T_new[2, 3] # will be ingnored in nav2
+                quat = quaternion_from_matrix(T_new)
+                location.orientation.x = quat[0]
+                location.orientation.y = quat[1]
+                location.orientation.z = quat[2]
+                location.orientation.w = quat[3]
+                self.get_logger().info(f'New location found: Position: x={location.position.x:.1f}, y={location.position.y:.1f}, z={location.position.z:.1f} - Orientation: x={location.orientation.x:.1f}, y={location.orientation.y:.1f}, z={location.orientation.z:.1f}, w={location.orientation.w:.1f}')
+                self.pizza_client_locations.poses[marker_id] = location
 
         if self.map is not None:
             plt.imshow(self.map)

@@ -202,7 +202,7 @@ class MapDiscover(Node):
         try:
             transform = self.tf_buffer.lookup_transform(
                 'map',
-                'base_link', # a voir lequel mettre
+                'base_link',
                 rclpy.time.Time())
 
             robot_x = int((transform.transform.translation.x - self.x) // self.resolution)

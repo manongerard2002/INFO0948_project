@@ -352,7 +352,7 @@ def plot_skeleton_with_points(maze, skeleton, dead_ends = None, junctions = None
     # Plot key points
     if dead_ends is None:
         return ax
-    for x, y in dead_ends:
+    for y, x in dead_ends:
         ax.plot(x, y, 'ro', label='Dead End' if 'Dead End' not in ax.get_legend_handles_labels()[1] else "")
         plt.text(x+1, y+1, f"({x:.1f}, {y:.1f})", color='green', fontsize=8)
     

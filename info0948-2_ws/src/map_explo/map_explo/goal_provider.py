@@ -52,7 +52,6 @@ class GoalProvider(Node):
 
     # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques
     def update_map_callback(self, msg: OccupancyGrid):
-        self.get_logger().info(f'Updating map in goal provider')
         # Retrieve map information
         self.resolution = msg.info.resolution
         self.map = np.array(msg.data).reshape(msg.info.height, msg.info.width)
@@ -242,7 +241,7 @@ class GoalProvider(Node):
         self.get_logger().info(f"path={path}")
 
         fig, ax = plt.subplots(figsize=(6,6))
-        ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), nodes, [nodes[0]], ax)
+        ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), np.flip(nodes), [nodes[0]], ax)
         for i in range(len(path) - 1):
             idx1, idx2 = path[i], path[i+1]
             p1, p2 = nodes[idx1], nodes[idx2]
