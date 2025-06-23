@@ -94,11 +94,19 @@ class PizzaClientLocationsPublisher(Node):
         to_frame_rel = 'map'
 
         try:
+            time = rclpy.time.Time()
+            self.get_logger().info(f"time={time},   msg.header.stamp.sec={msg.header.stamp.sec},    msg.header.stamp.nanosec={msg.header.stamp.nanosec}  {rclpy.time.Time.from_msg(msg.header.stamp)}")
+            transform_old = self.tf_buffer.lookup_transform(
+                to_frame_rel,
+                from_frame_rel,
+                time)
+            self.get_logger().info(f'transform {from_frame_rel} -> map: translation = {transform_old.transform.translation} et rotation={transform_old.transform.rotation}')
+
             transform = self.tf_buffer.lookup_transform(
                 to_frame_rel,
                 from_frame_rel,
-                rclpy.time.Time())
-            self.get_logger().info(f'transform {from_frame_rel} -> map: translation = {transform.transform.translation} et rotation={transform.transform.rotation}')
+                rclpy.time.Time.from_msg(msg.header.stamp))
+            self.get_logger().info(f'transform2 {from_frame_rel} -> map: translation = {transform.transform.translation} et rotation={transform.transform.rotation}')
         except TransformException as ex:
             self.get_logger().info(f'Could not transform {to_frame_rel} to {from_frame_rel}: {ex}')
             return
@@ -161,11 +169,25 @@ class PizzaClientLocationsPublisher(Node):
                 T_new = AP
             else:
                 data = self.aruco_position[marker_id]
-                T_new = weighted_average_transforms_with_mean(data["transform"], AP, 1, 0) #0.95, 0.05)
+                T_new = weighted_average_transforms_with_mean(data["transform"], AP, 0.95, 0.05)
                 data["transform"] = T_new
                 data["count"] += 1
             
             # DEBUG
+            """ t = TransformStamped()
+            t.header.stamp = self.get_clock().now().to_msg()
+            t.header.frame_id = 'map'
+            t.child_frame_id = f'aruco_poses_{marker_id}_{self.aruco_position[marker_id]["count"]}'
+            t.transform.translation.x = AP[0, 3]
+            t.transform.translation.y = AP[1, 3]
+            t.transform.translation.z = AP[2, 3]
+            quat = quaternion_from_matrix(AP)
+            t.transform.rotation.x = quat[0]
+            t.transform.rotation.y = quat[1]
+            t.transform.rotation.z = quat[2]
+            t.transform.rotation.w = quat[3]
+            self.tf_static_broadcaster.sendTransform(t) """
+
             t = TransformStamped()
             t.header.stamp = self.get_clock().now().to_msg()
             t.header.frame_id = 'map'
@@ -179,20 +201,6 @@ class PizzaClientLocationsPublisher(Node):
             t.transform.rotation.z = quat[2]
             t.transform.rotation.w = quat[3]
             self.tf_static_broadcaster.sendTransform(t)
-
-            """ t = TransformStamped()
-            t.header.stamp = self.get_clock().now().to_msg()
-            t.header.frame_id = 'map'
-            t.child_frame_id = f'aruco_poses_{marker_id}_{self.aruco_position[marker_id]["count"]}'
-            t.transform.translation.x = T_new[0, 3]
-            t.transform.translation.y = T_new[1, 3]
-            t.transform.translation.z = T_new[2, 3]
-            quat = quaternion_from_matrix(T_new)
-            t.transform.rotation.x = quat[0]
-            t.transform.rotation.y = quat[1]
-            t.transform.rotation.z = quat[2]
-            t.transform.rotation.w = quat[3]
-            self.tf_static_broadcaster.sendTransform(t) """
 
             self.get_logger().info(f'Location of actual acuro found: translation={T_new[0, 3]:.1f}, {T_new[1, 3]:.1f}, {T_new[2, 3]:.1f} et rotation={quaternion_from_matrix(T_new)}')
 

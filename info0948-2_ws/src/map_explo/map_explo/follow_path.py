@@ -152,7 +152,7 @@ class FollowPath(Node):
         else:
             self.get_logger().info(f'No path => using final goal')
             self.previous_goal_reached = True # ?
-        self.get_logger().info(f"value of map on the goal: {self.map[int((goal_msg.pose.pose.position.y - self.y) // self.resolution), int((goal_msg.pose.pose.position.x - self.x) // self.resolution)]}")
+        #self.get_logger().info(f"value of map on the goal: {self.map[int((goal_msg.pose.pose.position.y - self.y) // self.resolution), int((goal_msg.pose.pose.position.x - self.x) // self.resolution)]}")
         self.map_requested = True
 
         self.nav_to_pose_client.wait_for_server()

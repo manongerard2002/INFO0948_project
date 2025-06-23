@@ -127,6 +127,7 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
             if i - 10 >= 0:
                 print(f"i - 10: {i - 10}")
                 target_poses.append(poses[i - 10])
+                target_poses.append(poses[i])
             break
 
         if length > max_segment:

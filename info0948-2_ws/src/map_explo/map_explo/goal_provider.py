@@ -43,14 +43,12 @@ class GoalProvider(Node):
         self.aruco_path = None
 
         self.requested_delivery_ids = None
-        self.detected_delivery_locations = None # endroit de delivery (position et rotation de livraison)
+        self.detected_delivery_locations = None
         self.should_compute_delivery_location = True
         
-        self.delivery_locations_order = None # position des aruco à aller visiter 
+        self.delivery_locations_order = None
         self.delivered_ids = []
 
-
-    # Faut gerer le fait que la map doit etre maj qu'a des moments spécifiques
     def update_map_callback(self, msg: OccupancyGrid):
         # Retrieve map information
         self.resolution = msg.info.resolution
@@ -145,6 +143,7 @@ class GoalProvider(Node):
     def get_aruco_goal(self, request, response):
         self.get_logger().info("get_aruco_goal")
         if self.aruco_path is None:
+            # To avoid issue due to map update during the dxecution of this function
             map = np.copy(self.map)
             x = self.x
             y = self.y
@@ -183,52 +182,66 @@ class GoalProvider(Node):
             plt.savefig(f"output/graph_aruco_{self.step}.jpeg", dpi=200, bbox_inches='tight')
             plt.close('all')
 
-
-            fig, ax = plt.subplots(figsize=(6,6))
+            """ fig, ax = plt.subplots(figsize=(6,6))
             for i in range(len(path) - 1):
                 idx1, idx2 = path[i], path[i+1]
                 p1, p2 = nodes[idx1], nodes[idx2]
-                
                 dy, dx = p2 - p1
+                self.get_logger().info(f"-- {np.flip(p1)}   {dx}   {dy}")
                 ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
             ax.scatter(robot_pos[0], robot_pos[1], color='blue', s=20)
             utils.plot_skeleton_with_points(~filtered_map, np.zeros_like(skeleton), nodes, ax=ax)
             plt.axis('off')
             plt.tight_layout()
             plt.savefig(f"output/graph_aruco_v2_{self.step}.jpeg", dpi=200, bbox_inches='tight')
-            plt.close('all')
-
-            plt.imshow(map)
-            robot_x, robot_y = robot_pos
-            plt.scatter(*robot_pos, color='blue', s=20)
-            for i, aruco in enumerate(self.aruco_path):
-                pos = utils.pos_real_to_matrix(aruco, x, y, res)
-                plt.scatter(*pos, color='red')
-                plt.text(pos[0]+1, pos[1]+1, f"{i} ({pos[0]:.1f}, {pos[1]:.1f})", color='white', fontsize=8)
-            plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
-            plt.savefig(f"output/map_aruco_{self.step}.jpeg")
-            plt.close('all')
+            plt.close('all') """
 
             fig, ax = plt.subplots(figsize=(6,6))
             plt.imshow(map)
-            for i, node in enumerate(nodes):
-                p1, p2 = node, np.flip(robot_pos)
-                mid = (p1 + p2) / 2
-                dy, dx = p2 - p1
-                ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
-
-                plt.scatter(p1[1], p1[0], c="red", linewidth=3)
-                plt.text(p1[1]+1, p1[0]+1, f"{i} ({pos[0]:.1f}, {pos[1]:.1f})", color='white', fontsize=8)
-    
-                plt.text(mid[1]+1, mid[0]+1, f"{node_distance[i]}", color='green', fontsize=8)
+            robot_x, robot_y = robot_pos
+            for i in range(len(self.aruco_path) - 1):
+                pos1 = utils.pos_real_to_matrix(self.aruco_path[i], x, y, res)
+                pos2 = utils.pos_real_to_matrix(self.aruco_path[i+1], x, y, res)
+                plt.scatter(*pos1, color='red')
+                plt.text(pos1[0]+1, pos1[1]+1, f"{i} ({pos1[0]:.1f}, {pos1[1]:.1f})", color='white', fontsize=8)
+                dx = pos2[0] - pos1[0]
+                dy = pos2[1] - pos1[1]
+                ax.arrow(*pos1, dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+            pos1 = utils.pos_real_to_matrix(self.aruco_path[-1], x, y, res)
+            plt.scatter(*pos1, color='red')
+            plt.text(pos1[0]+1, pos1[1]+1, f"{len(self.aruco_path)} ({pos1[0]:.1f}, {pos1[1]:.1f})", color='white', fontsize=8)
             plt.scatter(*robot_pos, color='blue', s=20)
             plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
-            plt.savefig(f"output/map_aruco_distance_{self.step}.jpeg")
+            plt.savefig(f"output/map_aruco_left_{len(self.aruco_path)}_{self.step}.jpeg")
             plt.close('all')
 
         # verifier ce if, je crois qu'il est useless
         if len(self.aruco_path) != 0:
             response.pose = utils.create_PoseStamped(self.get_clock().now().to_msg(), 'map', *self.aruco_path[0], 0.0)
+
+            map = np.copy(self.map)
+            x = self.x
+            y = self.y
+            res = self.resolution
+            fig, ax = plt.subplots(figsize=(6,6))
+            plt.imshow(map)
+            robot_pos = utils.pos_real_to_matrix((request.robot_x, request.robot_y), x, y, res)
+            robot_x, robot_y = robot_pos
+            for i in range(len(self.aruco_path) - 1):
+                pos1 = utils.pos_real_to_matrix(self.aruco_path[i], x, y, res)
+                pos2 = utils.pos_real_to_matrix(self.aruco_path[i+1], x, y, res)
+                plt.scatter(*pos1, color='red')
+                plt.text(pos1[0]+1, pos1[1]+1, f"{i} ({pos1[0]:.1f}, {pos1[1]:.1f})", color='white', fontsize=8)
+                dx = pos2[0] - pos1[0]
+                dy = pos2[1] - pos1[1]
+                ax.arrow(*pos1, dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+            pos1 = utils.pos_real_to_matrix(self.aruco_path[-1], x, y, res)
+            plt.scatter(*pos1, color='red')
+            plt.text(pos1[0]+1, pos1[1]+1, f"{len(self.aruco_path)} ({pos1[0]:.1f}, {pos1[1]:.1f})", color='white', fontsize=8)
+            plt.scatter(*robot_pos, color='blue', s=20)
+            plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
+            plt.savefig(f"output/map_aruco_left_{len(self.aruco_path)}_{self.step}.jpeg")
+            plt.close('all')
         else:
             response.state = utils.State.FAIL.value
             self.get_logger().info("Fail request: aruco path empty")
@@ -243,20 +256,11 @@ class GoalProvider(Node):
 
         self.should_compute_delivery_location = False
         
+        # To avoid issue due to map update during the dxecution of this function
         map = np.copy(self.map)
         x = self.x
         y = self.y
         res = self.resolution
-
-        plt.imshow(map)
-        for i, pose in enumerate(self.detected_delivery_locations):
-            if pose.position.x == DEFAULT_X:
-                continue
-            loc = ((pose.position.x - x) // res, (pose.position.y - y) // res)
-            plt.scatter(*loc, color='green')
-            plt.text(loc[0]+1, loc[1]+1, f"{i} ({loc[0]:.1f}, {loc[1]:.1f})", color='white', fontsize=8)
-        plt.savefig(f"output/delivery.jpeg")
-        plt.close('all')
 
         target_delivery_ids = [aruco_id for aruco_id in self.requested_delivery_ids 
                                     if aruco_id not in self.delivered_ids
@@ -268,25 +272,70 @@ class GoalProvider(Node):
                                             for aruco_id in target_delivery_ids]
         self.get_logger().info(f"target_delivery_real_location={target_delivery_real_location}")
 
-        target_delivery_location = [utils.pos_real_to_matrix(pos, x, y, res) for pos in target_delivery_real_location]
+        target_delivery_location = [utils.pos_real_to_matrix(pos, y, x, res) for pos in target_delivery_real_location]
         self.get_logger().info(f"target_delivery_location={target_delivery_location}")
+        self.get_logger().info(f"{map.shape}")
 
-        graph, nodes, _, _ = utils.get_graph_from_aruco(map < 50, np.array(target_delivery_location))
+        plt.imshow(map)
+        for i, pose in enumerate(target_delivery_location):
+            id = target_delivery_ids[i - 1] if i >= 1 else -1
+            self.get_logger().info(f"^^^^ {pose[1]}, {pose[0]}, {id}")
+            self.get_logger().info("----------")
+            plt.scatter(pose[1], pose[0], color='blue' if id == -1 else 'green')
+            plt.text(pose[1]+1, pose[0]+1, f"{id} ({pose[1]:.1f}, {pose[0]:.1f})", color='white', fontsize=8)
+        plt.savefig(f"output/delivery_v2.jpeg")
+        plt.close('all')
+
+        graph, nodes, edges, _ = utils.get_graph_from_aruco(map < 50, np.array(target_delivery_location))
         spanning_tree = utils.graph_to_spanning_tree_bfs(graph, 0)
         path = utils.find_path(0, spanning_tree)
         self.get_logger().info(f"path={path}")
 
-        fig, ax = plt.subplots(figsize=(6,6))
+        """ fig, ax = plt.subplots(figsize=(6,6))
         ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), nodes, [nodes[0]], ax)
         for i in range(len(path) - 1):
             idx1, idx2 = path[i], path[i+1]
             p1, p2 = nodes[idx1], nodes[idx2]
-            
             dy, dx = p2 - p1
+            self.get_logger().info(f"-- {np.flip(p1)}   {dx}   {dy}")
+            self.get_logger().info("----------")
             ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
         plt.axis('off')
         plt.tight_layout()
+        plt.savefig(f"output/graph_delivery_orig_{self.step}.jpeg", dpi=200, bbox_inches='tight')
+        plt.close('all') """
+
+        fig, ax = plt.subplots(figsize=(6,6))
+        for idx1, idx2 in edges:
+            p1 = nodes[idx1]
+            p2 = nodes[idx2]
+            ax.plot([p1[1], p2[1]], [p1[0], p2[0]], c="tab:blue", linewidth=3)
+        #ax.scatter(robot_pos[0], robot_pos[1], color='blue', s=20)
+        utils.plot_skeleton_with_points(map<50, np.zeros_like(map), nodes, [nodes[0]], ax)
+        plt.axis('off')
+        plt.tight_layout()
         plt.savefig(f"output/graph_delivery_{self.step}.jpeg", dpi=200, bbox_inches='tight')
+        plt.close('all')
+
+        fig, ax = plt.subplots(figsize=(6,6))
+        plt.imshow(map)
+        plt.scatter(*robot_pos, color='blue', s=20)
+        for i in range(len(path) - 1):
+            idx1, idx2 = path[i], path[i+1]
+            p1, p2 = np.flip(nodes[idx1]), np.flip(nodes[idx2])
+            dy, dx = p2 - p1
+            plt.scatter(*p1, color='red')
+            plt.text(p1[0]+1, p1[1]+1, f"{i} ({p1[0]:.1f}, {p1[1]:.1f})", color='white', fontsize=8)
+            dx = p2[0] - p1[0]
+            dy = p2[1] - p1[1]
+            self.get_logger().info(f"!! {p1}   {dx}   {dy}")
+            self.get_logger().info("----------")
+            ax.arrow(*p1, dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+        p1 = np.flip(nodes[path[-1]])
+        plt.scatter(*p1, color='red')
+        plt.text(p1[0]+1, p1[1]+1, f"{len(path)} ({p1[0]:.1f}, {p1[1]:.1f})", color='white', fontsize=8)
+        #plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
+        plt.savefig(f"output/map_delivery_{self.step}.jpeg")
         plt.close('all')
 
         self.delivery_locations_order = []
@@ -314,6 +363,26 @@ class GoalProvider(Node):
             response.pose.pose = self.delivery_locations_order[0][1]
             response.pose.header.frame_id = 'map'
             response.pose.header.stamp = self.get_clock().now().to_msg()
+
+            fig, ax = plt.subplots(figsize=(6,6))
+            plt.imshow(self.map)
+            robot_pos = (request.robot_y, request.robot_x)
+            plt.scatter(*robot_pos, color='blue', s=20)
+            for i in range(len(self.delivery_locations_order) - 1):
+                p1 = utils.pos_real_to_matrix((self.delivery_locations_order[i][1].position.x, self.delivery_locations_order[i][1].position.y), self.x, self.y, self.resolution)
+                p2 = utils.pos_real_to_matrix((self.delivery_locations_order[i+1][1].position.x, self.delivery_locations_order[i+1][1].position.y), self.x, self.y, self.resolution)
+                plt.scatter(*p1, color='red')
+                plt.text(p1[0]+1, p1[1]+1, f"({p1[0]:.1f}, {p1[1]:.1f})", color='white', fontsize=8)
+                dx = p2[0] - p1[0]
+                dy = p2[1] - p1[1]
+                ax.arrow(*p1, dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+            p1 = utils.pos_real_to_matrix((self.delivery_locations_order[-1][1].position.x, self.delivery_locations_order[-1][1].position.y), self.x, self.y, self.resolution)
+            plt.scatter(*p1, color='red')
+            plt.text(p1[0]+1, p1[1]+1, f"{len(self.delivery_locations_order)} ({p1[0]:.1f}, {p1[1]:.1f})", color='white', fontsize=8)
+            #plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
+            plt.savefig(f"output/map_delivery_left_{len(self.delivery_locations_order)}_{self.step}.jpeg")
+            plt.close('all')
+
         else:
             # renvoyer fail
             if self.delivery_locations_order is not None and len(self.delivery_locations_order) == 0:
