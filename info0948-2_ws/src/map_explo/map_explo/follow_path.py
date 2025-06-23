@@ -52,7 +52,6 @@ class FollowPath(Node):
     def update_map_callback(self, msg: OccupancyGrid):
         if not self.map_requested:
             return
-        self.get_logger().info(f'Updating map')
 
         self.map_requested = False
         # Retrieve map information
@@ -149,10 +148,16 @@ class FollowPath(Node):
                     self.previous_goal_reached = True
                 else:
                     self.previous_goal_reached = False
+                #self.get_logger().info(f"{path_points[-1].pose}")
+                #self.get_logger().info(f"!= {self.result.pose.pose}:")
+                #self.get_logger().info(f"x: {path_points[-1].pose.position.x} != {self.result.pose.pose.position.x}   -> {path_points[-1].pose.position.x != self.result.pose.pose.position.x}")
+                #self.get_logger().info(f"y: {path_points[-1].pose.position.y} != {self.result.pose.pose.position.y}   -> {path_points[-1].pose.position.y != self.result.pose.pose.position.y}")
+                if  path_points[-1].pose.position.x != self.result.pose.pose.position.x or  path_points[-1].pose.position.y != self.result.pose.pose.position.y:
+                    self.previous_goal_reached = False
         else:
             self.get_logger().info(f'No path => using final goal')
-            self.previous_goal_reached = True # ?
-        #self.get_logger().info(f"value of map on the goal: {self.map[int((goal_msg.pose.pose.position.y - self.y) // self.resolution), int((goal_msg.pose.pose.position.x - self.x) // self.resolution)]}")
+            self.previous_goal_reached = True
+
         self.map_requested = True
 
         self.nav_to_pose_client.wait_for_server()
@@ -171,7 +176,6 @@ class FollowPath(Node):
         self._get_result_future = goal_handle.get_result_async()
         self._get_result_future.add_done_callback(self.navigate_result_callback)
 
-    # TO DO: revoir si la logique est tjrs ok
     def navigate_result_callback(self, future):
         status = future.result().status
 
@@ -187,8 +191,6 @@ class FollowPath(Node):
         self.path_length = DEFAULT_PATH_LENGTH
 
         if self.previous_goal_reached and (self.result.state == utils.State.EXPLO.value or self.result.state == utils.State.ARUCO.value):
-            # SPIN: voir si c'est a faire aussi aux pts intermediaires ?
-            # et si ca se fait ici ou apres le goal
             twist = Twist()
             twist.linear.x = 0.0
             twist.angular.z = self.angular_speed
