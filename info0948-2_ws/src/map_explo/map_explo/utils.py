@@ -122,10 +122,7 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
         map_value =  map[map_y, map_x]
         if wall_cdt and (map_value >= GROUND_THRESH or map_value == -1):
             if target_poses == []:
-                print("-------------")
-                print(f"above threshold: {map_value}")
             if i - 10 >= 0:
-                print(f"i - 10: {i - 10}")
                 target_poses.append(poses[i - 10])
                 target_poses.append(poses[i])
             break
@@ -259,7 +256,7 @@ def find_path(start, graph):
     return path
 
 def get_graph_from_aruco(ground_map, corners):
-    corners = np.array(corners) #np.flip(np.array(corners), axis=1)
+    corners = np.array(corners)
     pixel_queue = deque()
 
     graph_map = np.full(ground_map.shape, -1)
@@ -280,8 +277,7 @@ def get_graph_from_aruco(ground_map, corners):
         
         ground = ground_map[x, y].astype(np.int32)
         graph_map[x, y] = -1 + ground * (i+1)
-        #print(-1 + ground * (i+1), graph_map[x, y].shape)
-        
+
         rows, cols = np.where(ground == 1)
         
         for j in range(len(rows)):
