@@ -258,7 +258,7 @@ def find_path(start, graph):
     return path
 
 def get_graph_from_aruco(ground_map, corners):
-    corners = np.flip(np.array(corners), axis=1)
+    corners = np.array(corners) #np.flip(np.array(corners), axis=1)
     pixel_queue = deque()
 
     graph_map = np.full(ground_map.shape, -1)

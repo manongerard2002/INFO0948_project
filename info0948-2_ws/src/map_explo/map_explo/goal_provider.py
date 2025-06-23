@@ -151,6 +151,7 @@ class GoalProvider(Node):
             res = self.resolution
 
             robot_pos = utils.pos_real_to_matrix((request.robot_x, request.robot_y), x, y, res)
+            self.get_logger().info(f"x={x}, y={y}, robot_pos={robot_pos}")
             filtered_map = utils.get_filtered_map(map, 0.05, (robot_pos[0], robot_pos[1]))
 
             skeleton = medial_axis(filtered_map)
@@ -161,9 +162,11 @@ class GoalProvider(Node):
 
             graph, nodes, edges =  utils.get_graph_from_point(skeleton, filtered_corners)
 
-            node_distance = [utils.euclidean_dist(robot_pos, node) for node in nodes]
+            node_distance = [utils.euclidean_dist(np.flip(robot_pos), node) for node in nodes]
             start_node = np.argmin(node_distance)
+            self.get_logger().info(f"start_node")
             path = utils.find_path(start_node, graph)
+            self.get_logger().info(f"path={path}")
             
             self.aruco_path = [utils.pos_matrix_to_real((nodes[p][1], nodes[p][0]), x, y, res) for p in path]
             self.get_logger().info(f"self.aruco_path={self.aruco_path}")
@@ -173,11 +176,27 @@ class GoalProvider(Node):
                 p1 = nodes[idx1]
                 p2 = nodes[idx2]
                 ax.plot([p1[1], p2[1]], [p1[0], p2[0]], c="tab:blue", linewidth=3)
-
+            ax.scatter(robot_pos[0], robot_pos[1], color='blue', s=20)
             utils.plot_skeleton_with_points(~filtered_map, np.zeros_like(skeleton), nodes, ax=ax)
             plt.axis('off')
             plt.tight_layout()
             plt.savefig(f"output/graph_aruco_{self.step}.jpeg", dpi=200, bbox_inches='tight')
+            plt.close('all')
+
+
+            fig, ax = plt.subplots(figsize=(6,6))
+            for i in range(len(path) - 1):
+                idx1, idx2 = path[i], path[i+1]
+                p1, p2 = nodes[idx1], nodes[idx2]
+                
+                dy, dx = p2 - p1
+                ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+            ax.scatter(robot_pos[0], robot_pos[1], color='blue', s=20)
+            utils.plot_skeleton_with_points(~filtered_map, np.zeros_like(skeleton), nodes, ax=ax)
+            plt.axis('off')
+            plt.tight_layout()
+            plt.savefig(f"output/graph_aruco_v2_{self.step}.jpeg", dpi=200, bbox_inches='tight')
+            plt.close('all')
 
             plt.imshow(map)
             robot_x, robot_y = robot_pos
@@ -188,6 +207,23 @@ class GoalProvider(Node):
                 plt.text(pos[0]+1, pos[1]+1, f"{i} ({pos[0]:.1f}, {pos[1]:.1f})", color='white', fontsize=8)
             plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
             plt.savefig(f"output/map_aruco_{self.step}.jpeg")
+            plt.close('all')
+
+            fig, ax = plt.subplots(figsize=(6,6))
+            plt.imshow(map)
+            for i, node in enumerate(nodes):
+                p1, p2 = node, np.flip(robot_pos)
+                mid = (p1 + p2) / 2
+                dy, dx = p2 - p1
+                ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
+
+                plt.scatter(p1[1], p1[0], c="red", linewidth=3)
+                plt.text(p1[1]+1, p1[0]+1, f"{i} ({pos[0]:.1f}, {pos[1]:.1f})", color='white', fontsize=8)
+    
+                plt.text(mid[1]+1, mid[0]+1, f"{node_distance[i]}", color='green', fontsize=8)
+            plt.scatter(*robot_pos, color='blue', s=20)
+            plt.text(robot_x+1, robot_y+1, f"({robot_x:.1f}, {robot_y:.1f})", color='white', fontsize=8)
+            plt.savefig(f"output/map_aruco_distance_{self.step}.jpeg")
             plt.close('all')
 
         # verifier ce if, je crois qu'il est useless
@@ -241,12 +277,12 @@ class GoalProvider(Node):
         self.get_logger().info(f"path={path}")
 
         fig, ax = plt.subplots(figsize=(6,6))
-        ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), np.flip(nodes), [nodes[0]], ax)
+        ax = utils.plot_skeleton_with_points(map<50, np.zeros_like(map), nodes, [nodes[0]], ax)
         for i in range(len(path) - 1):
             idx1, idx2 = path[i], path[i+1]
             p1, p2 = nodes[idx1], nodes[idx2]
             
-            dx, dy = p2 - p1
+            dy, dx = p2 - p1
             ax.arrow(*np.flip(p1), dx, dy, color='tab:blue', linewidth=2, head_width=2, zorder=5, length_includes_head=True)
         plt.axis('off')
         plt.tight_layout()
