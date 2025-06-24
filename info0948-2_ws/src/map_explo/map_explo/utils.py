@@ -121,7 +121,6 @@ def compute_intermediate_path(map, x, y, resolution, path, max_segment, wall_cdt
         map_x, map_y = pos_real_to_matrix((poses[i].pose.position.x, poses[i].pose.position.y), x, y, resolution)
         map_value =  map[map_y, map_x]
         if wall_cdt and (map_value >= GROUND_THRESH or map_value == -1):
-            if target_poses == []:
             if i - 10 >= 0:
                 target_poses.append(poses[i - 10])
                 target_poses.append(poses[i])

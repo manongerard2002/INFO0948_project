@@ -80,7 +80,7 @@ class PizzaClientLocationsPublisher(Node):
             transform = self.tf_buffer.lookup_transform(
                 to_frame_rel,
                 from_frame_rel,
-                rclpy.time.Time.from_msg(msg.header.stamp))
+                rclpy.time.Time()) #.from_msg(msg.header.stamp))
             #self.get_logger().info(f'transform {from_frame_rel} -> map: translation = {transform.transform.translation} et rotation={transform.transform.rotation}')
         except TransformException as ex:
             #self.get_logger().info(f'Could not transform {to_frame_rel} to {from_frame_rel}: {ex}')
@@ -134,13 +134,6 @@ class PizzaClientLocationsPublisher(Node):
                     "count": 1
                 }
                 T_new = AP
-            else:
-                data = self.aruco_position[marker_id]
-                T_new = weighted_average_transforms_with_mean(data["transform"], AP, 0.95, 0.05)
-                data["transform"] = T_new
-                data["count"] += 1
-
-            if self.aruco_position[marker_id]["count"] >= MIN_ARUCO_NB:
                 # only first broadcast will display
                 t = TransformStamped()
                 t.header.stamp = self.get_clock().now().to_msg()
@@ -155,18 +148,23 @@ class PizzaClientLocationsPublisher(Node):
                 t.transform.rotation.z = quat[2]
                 t.transform.rotation.w = quat[3]
                 self.tf_static_broadcaster.sendTransform(t)
+            else:
+                data = self.aruco_position[marker_id]
+                T_new = weighted_average_transforms_with_mean(data["transform"], AP, 0.95, 0.05)
+                data["transform"] = T_new
+                data["count"] += 1
 
-                T_new = T_new @ CTD
-                location = Pose()
-                location.position.x = T_new[0, 3]
-                location.position.y = T_new[1, 3]
-                location.position.z = T_new[2, 3] # will be ingnored in nav2
-                quat = quaternion_from_matrix(T_new)
-                location.orientation.x = quat[0]
-                location.orientation.y = quat[1]
-                location.orientation.z = quat[2]
-                location.orientation.w = quat[3]
-                self.pizza_client_locations.poses[marker_id] = location
+            T_new = T_new @ CTD
+            location = Pose()
+            location.position.x = T_new[0, 3]
+            location.position.y = T_new[1, 3]
+            location.position.z = T_new[2, 3] # will be ingnored in nav2
+            quat = quaternion_from_matrix(T_new)
+            location.orientation.x = quat[0]
+            location.orientation.y = quat[1]
+            location.orientation.z = quat[2]
+            location.orientation.w = quat[3]
+            self.pizza_client_locations.poses[marker_id] = location
 
         self.publisher.publish(self.pizza_client_locations)
 
